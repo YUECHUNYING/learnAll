@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <title>我的待办清单</title>
+  <style>
+    body {
+      max-width: 500px;
+      margin: 60px auto;
+      font-family: Arial, sans-serif;
+    }
+
+    input {
+      padding: 10px;
+      width: 70%;
+    }
+
+    button {
+      padding: 10px 14px;
+      cursor: pointer;
+    }
+
+    li {
+      margin: 12px 0;
+      padding: 8px;
+      cursor: pointer;
+    }
+
+    .done {
+      text-decoration: line-through;
+      color: gray;
+    }
+  </style>
+</head>
+<body>
+  <h1>我的待办清单</h1>
+
+  <input id="taskInput" placeholder="输入一个任务">
+  <button id="addBtn">添加</button>
+
+  <ul id="taskList"></ul>
+  <p id="taskSummary"></p>
+<button id="clearCompletedBtn">清除已完成任务</button>
+
+
+  <script src="script.js"></script>
+</body>
+</html>
