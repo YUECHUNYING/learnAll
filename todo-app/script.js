@@ -40,11 +40,45 @@ clearCompletedButton.disabled = completed === 0;
     li.textContent = task.text;
     li.className = task.done ? "done" : "";
 
-    li.onclick = function () {
-      tasks[index].done = !tasks[index].done;
-      saveTasks();
-      render();
-    };
+let clickTimer = null;
+
+li.onclick = function () {
+  if (clickTimer) {
+    clearTimeout(clickTimer);
+    clickTimer = null;
+    return;
+  }
+
+  clickTimer = setTimeout(function () {
+    tasks[index].done = !tasks[index].done;
+    saveTasks();
+    render();
+    clickTimer = null;
+  }, 200);
+};
+
+li.ondblclick = function () {
+  clearTimeout(clickTimer);
+  clickTimer = null;
+
+  const newText = prompt("修改任务内容", task.text);
+
+  if (newText === null) {
+    return;
+  }
+
+  const trimmedText = newText.trim();
+
+  if (trimmedText === "") {
+    alert("任务内容不能为空");
+    return;
+  }
+
+  tasks[index].text = trimmedText;
+  saveTasks();
+  render();
+};
+
 
     const deleteButton = document.createElement("button");
     deleteButton.textContent = "删除";
@@ -55,6 +89,10 @@ clearCompletedButton.disabled = completed === 0;
       saveTasks();
       render();
     };
+    deleteButton.ondblclick = function (event) {
+  event.stopPropagation();
+};
+
 
     li.appendChild(deleteButton);
     list.appendChild(li);
