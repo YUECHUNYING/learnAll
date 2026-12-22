@@ -1,0 +1,111 @@
+import { useState } from "react";
+import "./App.css";
+const API_URL = "https://jsonplaceholder.typicode.com/users";
+
+export default function App() {
+  const [users, setUsers] = useState([]);
+  const [userId, setUserId] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState({ message: "", type: "" });
+
+  async function requestData(url, loadingMessage) {
+    setLoading(true);
+    setStatus({ message: loadingMessage, type: "" });
+    setUsers([]);
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`请求失败，状态码：${response.status}`);
+      }
+      const data = await response.json();
+      setUsers(Array.isArray(data) ? data : [data]);
+      setStatus({ message: "请求成功", type: "success" });
+      return data;
+    } catch (error) {
+      setStatus({ message: "请求失败", type: "error" });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  async function loadUsers() {
+    const data = await requestData(API_URL, "正在加载用户列表...");
+    if (data) {
+      setStatus({
+        message: `用户列表加载成功, 共 ${data.length} 条记录`,
+        type: "success",
+      });
+    }
+  }
+
+  async function searchUser() {
+    if (
+      !userId.trim() ||
+      isNaN(userId) ||
+      Number(userId) < 1 ||
+      Number(userId) > 10 ||
+      !Number.isInteger(Number(userId))
+    ) {
+      setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
+      return;
+    }
+
+    const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
+    if (user) {
+      setStatus({ message: `用户搜索成功:${user.name}`, type: "success" });
+    }
+  }
+
+
+
+return (
+  <main>
+    <h1>用户信息查询</h1>
+    <button onClick={loadUsers} disabled={loading}>
+      {loading ? "正在加载..." : "加载用户列表"}
+    </button>
+    <section>
+      <h2>查询个人用户</h2>
+      <input
+        type="number"
+        placeholder="请输入用户ID（1-10）"
+        value={userId}
+        onChange={(e) => setUserId(e.target.value)}
+        min={1}
+        max={10}
+        onKeyDown={(e) => {
+          if (e.key === "Enter") {
+            searchUser();
+          }
+        }}
+      />
+          <button onClick={searchUser} disabled={loading}>
+      {loading ? "正在搜索..." : "搜索用户"}
+    </button>
+    </section>
+    <p className={status.type}  aria-live="polite">{status.message}</p>
+ 
+    <div className="user-list">
+      {
+        users.length === 0 ? (
+          <p>暂无用户数据</p>
+        ) : (
+          users.map((user) => (
+            <div key={user.id} className="user-card">
+              <h3>{user.name}</h3>
+              <p><strong>用户名:</strong> {user.name}</p>
+              <p><strong>Email:</strong> {user.email}</p>
+              <p><strong>电话:</strong> {user.phone}</p>
+              <p><strong>网站:</strong> {user.website}</p>
+            </div>
+          ))
+        )
+      }
+      </div> 
+
+  </main>
+)
+
+}
