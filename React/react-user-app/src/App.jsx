@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useCallback } from "react";
 import "./App.css";
 
 import UserCard from "./components/UserCard";
@@ -13,7 +13,39 @@ export default function App() {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ message: "", type: "" });
 
-  async function requestData(url, loadingMessage) {
+  // async function requestData(url, loadingMessage) {
+  //   setLoading(true);
+  //   setStatus({ message: loadingMessage, type: "" });
+  //   setUsers([]);
+
+  //   try {
+  //     const response = await fetch(url);
+  //     if (!response.ok) {
+  //       throw new Error(`请求失败，状态码：${response.status}`);
+  //     }
+  //     const data = await response.json();
+  //     setUsers(Array.isArray(data) ? data : [data]);
+  //     setStatus({ message: "请求成功", type: "success" });
+  //     return data;
+  //   } catch (error) {
+  //     setStatus({ message: "请求失败", type: "error" });
+  //     return null;
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // }
+
+  // async function loadUsers() {
+  //   const data = await requestData(API_URL, "正在加载用户列表...");
+  //   if (data) {
+  //     setStatus({
+  //       message: `用户列表加载成功, 共 ${data.length} 条记录`,
+  //       type: "success",
+  //     });
+  //   }
+  // }
+
+  const requestData = useCallback(async (url, loadingMessage) => {
     setLoading(true);
     setStatus({ message: loadingMessage, type: "" });
     setUsers([]);
@@ -33,9 +65,9 @@ export default function App() {
     } finally {
       setLoading(false);
     }
-  }
+  }, []);
 
-  async function loadUsers() {
+  const loadUsers = useCallback(async () => {
     const data = await requestData(API_URL, "正在加载用户列表...");
     if (data) {
       setStatus({
@@ -43,7 +75,17 @@ export default function App() {
         type: "success",
       });
     }
-  }
+  }, [requestData]);
+
+  // async function loadUsers() {
+  //   const data = await requestData(API_URL, "正在加载用户列表...");
+  //   if (data) {
+  //     setStatus({
+  //       message: `用户列表加载成功, 共 ${data.length} 条记录`,
+  //       type: "success",
+  //     });
+  //   }
+  // }
 
   async function searchUser() {
     if (
@@ -62,6 +104,10 @@ export default function App() {
       setStatus({ message: `用户搜索成功:${user.name}`, type: "success" });
     }
   }
+
+  useEffect(() => {
+    loadUsers();
+  }, [loadUsers]);
 
 
 
