@@ -1,6 +1,10 @@
 import { useState } from "react";
 import "./App.css";
+
+import UserCard from "./components/UserCard";
+
 const API_URL = "https://jsonplaceholder.typicode.com/users";
+
 
 export default function App() {
   const [users, setUsers] = useState([]);
@@ -93,13 +97,18 @@ return (
           <p>暂无用户数据</p>
         ) : (
           users.map((user) => (
-            <div key={user.id} className="user-card">
-              <h3>{user.name}</h3>
-              <p><strong>用户名:</strong> {user.name}</p>
-              <p><strong>Email:</strong> {user.email}</p>
-              <p><strong>电话:</strong> {user.phone}</p>
-              <p><strong>网站:</strong> {user.website}</p>
-            </div>
+            // <div key={user.id} className="user-card">
+            //   <h3>{user.name}</h3>
+            //   <p><strong>用户名:</strong> {user.name}</p>
+            //   <p><strong>Email:</strong> {user.email}</p>
+            //   <p><strong>电话:</strong> {user.phone}</p>
+            //   <p><strong>网站:</strong> {user.website}</p>
+            // </div>
+            
+            // 父组件传递数据给子组件 
+            // 通过 props 传递数据给子组件 
+            // key 属性用于帮助 React 识别哪些元素改变了、添加了或删除了。它应该是唯一的，通常使用数据的唯一标识符（如 id）。
+            <UserCard key={user.id} user={user} />
           ))
         )
       }
