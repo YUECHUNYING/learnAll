@@ -2,6 +2,7 @@ import { useState } from "react";
 import "./App.css";
 
 import UserCard from "./components/UserCard";
+import SearchForm from "./components/SearchForm";
 
 const API_URL = "https://jsonplaceholder.typicode.com/users";
 
@@ -70,7 +71,8 @@ return (
     <button onClick={loadUsers} disabled={loading}>
       {loading ? "正在加载..." : "加载用户列表"}
     </button>
-    <section>
+    <SearchForm userId={userId} onUserIdChange={setUserId} onSearch={searchUser} loading={loading} />
+    {/* <section>
       <h2>查询个人用户</h2>
       <input
         type="number"
@@ -88,7 +90,7 @@ return (
           <button onClick={searchUser} disabled={loading}>
       {loading ? "正在搜索..." : "搜索用户"}
     </button>
-    </section>
+    </section> */}
     <p className={status.type}  aria-live="polite">{status.message}</p>
  
     <div className="user-list">
