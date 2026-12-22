@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import "./App.css";
 
 import UserCard from "./components/UserCard";
@@ -6,12 +6,13 @@ import SearchForm from "./components/SearchForm";
 
 const API_URL = "https://jsonplaceholder.typicode.com/users";
 
-
 export default function App() {
   const [users, setUsers] = useState([]);
   const [userId, setUserId] = useState("");
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ message: "", type: "" });
+
+  const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   // async function requestData(url, loadingMessage) {
   //   setLoading(true);
@@ -46,6 +47,7 @@ export default function App() {
   // }
 
   const requestData = useCallback(async (url, loadingMessage) => {
+    const requestId = ++lastRequestIdRef.current; // 生成新的请求 ID
     setLoading(true);
     setStatus({ message: loadingMessage, type: "" });
     setUsers([]);
@@ -56,14 +58,25 @@ export default function App() {
         throw new Error(`请求失败，状态码：${response.status}`);
       }
       const data = await response.json();
+
+      if (requestId !== lastRequestIdRef.current) {
+        return null;
+      }
+
       setUsers(Array.isArray(data) ? data : [data]);
       setStatus({ message: "请求成功", type: "success" });
       return data;
     } catch (error) {
+      if (requestId !== lastRequestIdRef.current) {
+        return null;
+      }
+
       setStatus({ message: "请求失败", type: "error" });
       return null;
     } finally {
-      setLoading(false);
+      if (requestId === lastRequestIdRef.current) {
+        setLoading(false);
+      }
     }
   }, []);
 
@@ -107,18 +120,25 @@ export default function App() {
 
   useEffect(() => {
     loadUsers();
+    return () =>{
+      lastRequestIdRef.current+=1; // 组件卸载时增加请求 ID，取消未完成的请求
+
+    };
   }, [loadUsers]);
 
-
-
-return (
-  <main>
-    <h1>用户信息查询</h1>
-    <button onClick={loadUsers} disabled={loading}>
-      {loading ? "正在加载..." : "加载用户列表"}
-    </button>
-    <SearchForm userId={userId} onUserIdChange={setUserId} onSearch={searchUser} loading={loading} />
-    {/* <section>
+  return (
+    <main>
+      <h1>用户信息查询</h1>
+      <button onClick={loadUsers} disabled={loading}>
+        {loading ? "正在加载..." : "加载用户列表"}
+      </button>
+      <SearchForm
+        userId={userId}
+        onUserIdChange={setUserId}
+        onSearch={searchUser}
+        loading={loading}
+      />
+      {/* <section>
       <h2>查询个人用户</h2>
       <input
         type="number"
@@ -137,11 +157,12 @@ return (
       {loading ? "正在搜索..." : "搜索用户"}
     </button>
     </section> */}
-    <p className={status.type}  aria-live="polite">{status.message}</p>
- 
-    <div className="user-list">
-      {
-        users.length === 0 ? (
+      <p className={status.type} aria-live="polite">
+        {status.message}
+      </p>
+
+      <div className="user-list">
+        {users.length === 0 ? (
           <p>暂无用户数据</p>
         ) : (
           users.map((user) => (
@@ -152,17 +173,14 @@ return (
             //   <p><strong>电话:</strong> {user.phone}</p>
             //   <p><strong>网站:</strong> {user.website}</p>
             // </div>
-            
-            // 父组件传递数据给子组件 
-            // 通过 props 传递数据给子组件 
+
+            // 父组件传递数据给子组件
+            // 通过 props 传递数据给子组件
             // key 属性用于帮助 React 识别哪些元素改变了、添加了或删除了。它应该是唯一的，通常使用数据的唯一标识符（如 id）。
             <UserCard key={user.id} user={user} />
           ))
-        )
-      }
-      </div> 
-
-  </main>
-)
-
+        )}
+      </div>
+    </main>
+  );
 }
