@@ -234,7 +234,8 @@ return (
       )}
     </div>
   </>}/>
-    <Route path="/users/:userId" element={<UserDetail users={users} loading={loading} />} />
+    {/* <Route path="/users/:userId" element={<UserDetail users={users} loading={loading} />} /> */}
+    <Route path="/users/:userId" element={<UserDetail />} />
 </Routes>
   </main>
 );
