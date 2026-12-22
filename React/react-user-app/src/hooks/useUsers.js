@@ -1,0 +1,87 @@
+import {useState, useEffect,useCallback,useRef} from 'react';
+const API_URL = "https://jsonplaceholder.typicode.com/users";
+
+export default function useUsers() {
+  const [users, setUsers] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [status, setStatus] = useState({ message: "", type: "" });
+  const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
+
+  const requestData = useCallback(async (url, loadingMessage) => {
+    const requestId = ++lastRequestIdRef.current; // 生成新的请求 ID
+    setLoading(true);
+    setStatus({ message: loadingMessage, type: "" });
+    setUsers([]);
+
+    try {
+      const response = await fetch(url);
+      if (!response.ok) {
+        throw new Error(`请求失败，状态码：${response.status}`);
+      }
+      const data = await response.json();
+
+      if (requestId !== lastRequestIdRef.current) {
+        return null;
+      }
+
+      setUsers(Array.isArray(data) ? data : [data]);
+      setStatus({ message: "请求成功", type: "success" });
+      return data;
+    } catch {
+      if (requestId !== lastRequestIdRef.current) {
+        return null;
+      }
+
+      setStatus({ message: "请求失败", type: "error" });
+      return null;
+    } finally {
+      if (requestId === lastRequestIdRef.current) {
+        setLoading(false);
+      }
+    }
+  }, []);
+ 
+  const loadUsers = useCallback(async () => {
+    const data = await requestData(API_URL, "正在加载用户列表...");
+    if (data) {
+        setStatus({
+            message: `用户列表加载成功, 共 ${data.length} 条记录`,
+            type: "success",
+        });
+    }
+  }, [requestData]);
+
+  const SearchUser = useCallback(async (userIdVal) => {
+    const userId = Number(userIdVal);
+    if (!userId || userId < 1 || userId > 10 || !Number.isInteger(userId)) {
+      lastRequestIdRef.current += 1; // 增加请求 ID，取消未完成的请求
+      setUsers([]);  
+      setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
+      return;
+    }
+    const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
+    if (user) {
+      setStatus({ message: "用户搜索成功", type: "success" });
+    }
+
+  }, [requestData]);
+
+
+    useEffect(() => {
+        // 加载函数会请求外部 API；这里允许其启动异步加载流程。
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        loadUsers()
+        return () => {
+            lastRequestIdRef.current += 1; // 组件卸载时增加请求 ID，取消未完成的请求
+        }
+    }, [loadUsers]);
+ 
+    
+    return {
+        users,
+        loading,
+        status,
+        loadUsers,
+        SearchUser
+    }
+}

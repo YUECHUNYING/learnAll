@@ -1,18 +1,21 @@
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState } from "react";
 import "./App.css";
 
 import UserCard from "./components/UserCard";
 import SearchForm from "./components/SearchForm";
+import useUsers from "./hooks/useUsers";
 
-const API_URL = "https://jsonplaceholder.typicode.com/users";
+// const API_URL = "https://jsonplaceholder.typicode.com/users";
 
 export default function App() {
-  const [users, setUsers] = useState([]);
-  const [userId, setUserId] = useState("");
-  const [loading, setLoading] = useState(false);
-  const [status, setStatus] = useState({ message: "", type: "" });
+  // const [users, setUsers] = useState([]);
+  // const [userId, setUserId] = useState("");
+  // const [loading, setLoading] = useState(false);
+  // const [status, setStatus] = useState({ message: "", type: "" });
+  // const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
-  const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
+  const [userId, setUserId] = useState("");
+  const { users, loading, status, loadUsers, SearchUser } = useUsers();
 
   // async function requestData(url, loadingMessage) {
   //   setLoading(true);
@@ -46,49 +49,59 @@ export default function App() {
   //   }
   // }
 
-  const requestData = useCallback(async (url, loadingMessage) => {
-    const requestId = ++lastRequestIdRef.current; // 生成新的请求 ID
-    setLoading(true);
-    setStatus({ message: loadingMessage, type: "" });
-    setUsers([]);
 
-    try {
-      const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`请求失败，状态码：${response.status}`);
-      }
-      const data = await response.json();
 
-      if (requestId !== lastRequestIdRef.current) {
-        return null;
-      }
 
-      setUsers(Array.isArray(data) ? data : [data]);
-      setStatus({ message: "请求成功", type: "success" });
-      return data;
-    } catch (error) {
-      if (requestId !== lastRequestIdRef.current) {
-        return null;
-      }
+  // const requestData = useCallback(async (url, loadingMessage) => {
+  //   const requestId = ++lastRequestIdRef.current; // 生成新的请求 ID
+  //   setLoading(true);
+  //   setStatus({ message: loadingMessage, type: "" });
+  //   setUsers([]);
 
-      setStatus({ message: "请求失败", type: "error" });
-      return null;
-    } finally {
-      if (requestId === lastRequestIdRef.current) {
-        setLoading(false);
-      }
-    }
-  }, []);
+  //   try {
+  //     const response = await fetch(url);
+  //     if (!response.ok) {
+  //       throw new Error(`请求失败，状态码：${response.status}`);
+  //     }
+  //     const data = await response.json();
 
-  const loadUsers = useCallback(async () => {
-    const data = await requestData(API_URL, "正在加载用户列表...");
-    if (data) {
-      setStatus({
-        message: `用户列表加载成功, 共 ${data.length} 条记录`,
-        type: "success",
-      });
-    }
-  }, [requestData]);
+  //     if (requestId !== lastRequestIdRef.current) {
+  //       return null;
+  //     }
+
+  //     setUsers(Array.isArray(data) ? data : [data]);
+  //     setStatus({ message: "请求成功", type: "success" });
+  //     return data;
+  //   } catch (error) {
+  //     if (requestId !== lastRequestIdRef.current) {
+  //       return null;
+  //     }
+
+  //     setStatus({ message: "请求失败", type: "error" });
+  //     return null;
+  //   } finally {
+  //     if (requestId === lastRequestIdRef.current) {
+  //       setLoading(false);
+  //     }
+  //   }
+  // }, []);
+
+  // const loadUsers = useCallback(async () => {
+  //   const data = await requestData(API_URL, "正在加载用户列表...");
+  //   if (data) {
+  //     setStatus({
+  //       message: `用户列表加载成功, 共 ${data.length} 条记录`,
+  //       type: "success",
+  //     });
+  //   }
+  // }, [requestData]);
+
+
+
+
+
+
+
 
   // async function loadUsers() {
   //   const data = await requestData(API_URL, "正在加载用户列表...");
@@ -100,31 +113,34 @@ export default function App() {
   //   }
   // }
 
-  async function searchUser() {
-    if (
-      !userId.trim() ||
-      isNaN(userId) ||
-      Number(userId) < 1 ||
-      Number(userId) > 10 ||
-      !Number.isInteger(Number(userId))
-    ) {
-      setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
-      return;
-    }
 
-    const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
-    if (user) {
-      setStatus({ message: `用户搜索成功:${user.name}`, type: "success" });
-    }
-  }
 
-  useEffect(() => {
-    loadUsers();
-    return () =>{
-      lastRequestIdRef.current+=1; // 组件卸载时增加请求 ID，取消未完成的请求
 
-    };
-  }, [loadUsers]);
+  // async function searchUser() {
+  //   if (
+  //     !userId.trim() ||
+  //     isNaN(userId) ||
+  //     Number(userId) < 1 ||
+  //     Number(userId) > 10 ||
+  //     !Number.isInteger(Number(userId))
+  //   ) {
+  //     setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
+  //     return;
+  //   }
+
+  //   const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
+  //   if (user) {
+  //     setStatus({ message: `用户搜索成功:${user.name}`, type: "success" });
+  //   }
+  // }
+
+  // useEffect(() => {
+  //   loadUsers();
+  //   return () =>{
+  //     lastRequestIdRef.current+=1; // 组件卸载时增加请求 ID，取消未完成的请求
+  //   };
+  // }, [loadUsers]);
+
 
   return (
     <main>
@@ -135,7 +151,7 @@ export default function App() {
       <SearchForm
         userId={userId}
         onUserIdChange={setUserId}
-        onSearch={searchUser}
+        onSearch={() => SearchUser(userId)}
         loading={loading}
       />
       {/* <section>
