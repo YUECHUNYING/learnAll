@@ -1,9 +1,11 @@
 import { useState } from "react";
 import "./App.css";
+import { Routes, Route, Link } from "react-router";
 
 import UserCard from "./components/UserCard";
 import SearchForm from "./components/SearchForm";
 import useUsers from "./hooks/useUsers";
+import UserDetail from "./components/UserDetail";
 
 // const API_URL = "https://jsonplaceholder.typicode.com/users";
 
@@ -142,61 +144,98 @@ export default function App() {
   // }, [loadUsers]);
 
 
-  return (
-    <main>
-      <h1>用户信息查询</h1>
-      <button onClick={loadUsers} disabled={loading}>
-        {loading ? "正在加载..." : "加载用户列表"}
-      </button>
-      <SearchForm
-        userId={userId}
-        onUserIdChange={setUserId}
-        onSearch={() => SearchUser(userId)}
-        loading={loading}
-      />
-      {/* <section>
-      <h2>查询个人用户</h2>
-      <input
-        type="number"
-        placeholder="请输入用户ID（1-10）"
-        value={userId}
-        onChange={(e) => setUserId(e.target.value)}
-        min={1}
-        max={10}
-        onKeyDown={(e) => {
-          if (e.key === "Enter") {
-            searchUser();
-          }
-        }}
-      />
-          <button onClick={searchUser} disabled={loading}>
-      {loading ? "正在搜索..." : "搜索用户"}
+//   return (
+//     <main>
+//       <h1>用户信息查询</h1>
+//       <button onClick={loadUsers} disabled={loading}>
+//         {loading ? "正在加载..." : "加载用户列表"}
+//       </button>
+//       <SearchForm
+//         userId={userId}
+//         onUserIdChange={setUserId}
+//         onSearch={() => SearchUser(userId)}
+//         loading={loading}
+//       />
+//       {/* <section>
+//       <h2>查询个人用户</h2>
+//       <input
+//         type="number"
+//         placeholder="请输入用户ID（1-10）"
+//         value={userId}
+//         onChange={(e) => setUserId(e.target.value)}
+//         min={1}
+//         max={10}
+//         onKeyDown={(e) => {
+//           if (e.key === "Enter") {
+//             searchUser();
+//           }
+//         }}
+//       />
+//           <button onClick={searchUser} disabled={loading}>
+//       {loading ? "正在搜索..." : "搜索用户"}
+//     </button>
+//     </section> */}
+//       <p className={status.type} aria-live="polite">
+//         {status.message}
+//       </p>
+
+//       <div className="user-list">
+//         {users.length === 0 ? (
+//           <p>暂无用户数据</p>
+//         ) : (
+//           users.map((user) => (
+//             // <div key={user.id} className="user-card">
+//             //   <h3>{user.name}</h3>
+//             //   <p><strong>用户名:</strong> {user.name}</p>
+//             //   <p><strong>Email:</strong> {user.email}</p>
+//             //   <p><strong>电话:</strong> {user.phone}</p>
+//             //   <p><strong>网站:</strong> {user.website}</p>
+//             // </div>
+
+//             // 父组件传递数据给子组件
+//             // 通过 props 传递数据给子组件
+//             // key 属性用于帮助 React 识别哪些元素改变了、添加了或删除了。它应该是唯一的，通常使用数据的唯一标识符（如 id）。
+//             <UserCard key={user.id} user={user} />
+//           ))
+//         )}
+//       </div>
+//     </main>
+//   );
+// }
+
+
+return (
+  <main>
+    <nav><Link to="/">首页</Link></nav> 
+
+   <Routes>
+    <Route path="/" element={<>
+    <h1>用户信息查询</h1>
+    <button onClick={loadUsers} disabled={loading}>
+      {loading ? "正在加载..." : "加载用户列表"}
     </button>
-    </section> */}
-      <p className={status.type} aria-live="polite">
-        {status.message}
-      </p>
+    <SearchForm
+      userId={userId}
+      onUserIdChange={setUserId}
+      onSearch={() => SearchUser(userId)}
+      loading={loading}
+    />
+    <p className={status.type} aria-live="polite">
+      {status.message}
+    </p>
 
-      <div className="user-list">
-        {users.length === 0 ? (
-          <p>暂无用户数据</p>
-        ) : (
-          users.map((user) => (
-            // <div key={user.id} className="user-card">
-            //   <h3>{user.name}</h3>
-            //   <p><strong>用户名:</strong> {user.name}</p>
-            //   <p><strong>Email:</strong> {user.email}</p>
-            //   <p><strong>电话:</strong> {user.phone}</p>
-            //   <p><strong>网站:</strong> {user.website}</p>
-            // </div>
-
-            // 父组件传递数据给子组件
-            // 通过 props 传递数据给子组件
-            // key 属性用于帮助 React 识别哪些元素改变了、添加了或删除了。它应该是唯一的，通常使用数据的唯一标识符（如 id）。
-            <UserCard key={user.id} user={user} />
-          ))
-        )}
-      </div>
-    </main>
-  );
+    <div className="user-list">
+      {users.length === 0 ? (
+        <p>暂无用户数据</p>
+      ) : (
+        users.map((user) => (
+          <UserCard key={user.id} user={user} />
+        ))
+      )}
+    </div>
+  </>}/>
+    <Route path="/users/:userId" element={<UserDetail users={users} loading={loading} />} />
+</Routes>
+  </main>
+);
 }
