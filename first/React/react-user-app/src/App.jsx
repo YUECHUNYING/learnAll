@@ -8,6 +8,7 @@ import useUsers from "./hooks/useUsers";
 // import UserDetail from "./components/UserDetail";
 
 import AddUserForm from "./components/AddUserForm";
+import StatusMessage from "./components/StatusMessage";
 
 //详情页面进行路由懒加载 只有当进入详情路由时才下载
 const UserDetail = lazy(() => import("./components/UserDetail"));
@@ -217,9 +218,10 @@ export default function App() {
                   loading={loading}
                 />
                 <AddUserForm creating={creating} onAddUser={addUser}/>
-                <p className={status.type} aria-live="polite">
+                {/* <p className={status.type} aria-live="polite">
                   {status.message}
-                </p>
+                </p> */}
+                <StatusMessage status={status}/>
 
                 <div className="user-list">
                   {users.length === 0 ? (

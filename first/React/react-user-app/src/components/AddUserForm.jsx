@@ -3,6 +3,7 @@ export default function AddUserForm({ creating, onAddUser }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   async function handleSubmit(event) {
+    console.log(111,"新增")
     event.preventDefault();
     const trimedName = name.trim();
     const trimedEmail = email.trim();
@@ -52,7 +53,7 @@ export default function AddUserForm({ creating, onAddUser }) {
           onChange={(event) => setEmail(event.target.value)}
         />
         <button
-          type="button"
+          type="submit"
           disabled={creating || !name.trim() || !email.trim()}
         >
           {creating ? "正在新增..." : "新增用户"}

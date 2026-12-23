@@ -31,7 +31,7 @@ export default function useUsers() {
       setUsers(Array.isArray(data) ? data : [data]);
       setStatus({ message: "请求成功", type: "success" });
       return data;
-    } catch(error) {
+    } catch (error) {
       if (requestId !== lastRequestIdRef.current) {
         return null;
       }
@@ -57,14 +57,13 @@ export default function useUsers() {
 
   const SearchUser = useCallback(
     async (userIdVal) => {
-      const SearchUser = useCallback(async (userIdVal) => {
-  const rawValue = String(userIdVal).trim();
+      const rawValue = String(userIdVal).trim();
       const userId = Number(userIdVal);
       if (!rawValue || userId < 1 || !Number.isInteger(userId)) {
         lastRequestIdRef.current += 1; // 增加请求 ID，取消未完成的请求
-        setLoading(false)
+        setLoading(false);
         setUsers([]);
-        setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
+        setStatus({ message: "请输入有效的用户ID", type: "error" });
         return;
       }
       const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
@@ -75,50 +74,48 @@ export default function useUsers() {
     [requestData],
   );
 
-
   // 新增用户
-  const addUser = useCallback(async (userData)=>{
+  const addUser = useCallback(async (userData) => {
     const requestId = ++lastRequestIdRef.current;
 
     setCreating(true);
-    setStatus({message:"正在新增用户...",type:""});
+    setStatus({ message: "正在新增用户...", type: "" });
 
-    try{
-      const response = await fetch(API_URL,{
-        method:"POST",
-        headers:{
-          "Content-Type":"application/json",
+    try {
+      const response = await fetch(API_URL, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
         },
-        body:JSON.stringify(userData)
-      })
-      const data = await response.json()
-      if(!response.ok){
-        throw new Error(data.message || "新增用户失败")
+        body: JSON.stringify(userData),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "新增用户失败");
       }
-      if(requestId !==lastRequestIdRef.current){
-        return null
+      if (requestId !== lastRequestIdRef.current) {
+        return null;
       }
-      setUsers((currentUsers)=>[...currentUsers,data]);
+      setUsers((currentUsers) => [...currentUsers, data]);
       setStatus({
-        message:"用户新增成功",
-        type:"success"
-      })
-      return data
-    }catch(error){
-      if(requestId === lastRequestIdRef.current){
+        message: "用户新增成功",
+        type: "success",
+      });
+      return data;
+    } catch (error) {
+      if (requestId === lastRequestIdRef.current) {
         setStatus({
-          message:error.message,
-          type:"error"
-        })
+          message: error.message,
+          type: "error",
+        });
       }
-      return null
-    }finally{
-      if(requestId ===lastRequestIdRef.current){
-        setCreating(false)
+      return null;
+    } finally {
+      if (requestId === lastRequestIdRef.current) {
+        setCreating(false);
       }
     }
-
-  },[])
+  }, []);
 
   useEffect(() => {
     // 加载函数会请求外部 API；这里允许其启动异步加载流程。
@@ -136,6 +133,6 @@ export default function useUsers() {
     status,
     loadUsers,
     SearchUser,
-    addUser
+    addUser,
   };
 }
