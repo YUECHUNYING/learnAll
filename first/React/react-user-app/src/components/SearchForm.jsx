@@ -4,10 +4,9 @@ export default function SearchForm({ userId,  loading, onUserIdChange, onSearch 
         <h2>查询单个用户</h2>
         <input
           type="number"
-          placeholder="请输入用户ID（1-10）"
+          placeholder="请输入用户ID"
           value={userId}
           min={1}
-          max={10}
           
           onChange={(e) => onUserIdChange(e.target.value)}
           onKeyDown={(e) => {

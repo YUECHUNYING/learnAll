@@ -18,10 +18,11 @@ export default function useUsers() {
 
     try {
       const response = await fetch(url);
-      if (!response.ok) {
-        throw new Error(`请求失败，状态码：${response.status}`);
-      }
       const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.message || `请求失败，状态码：${response.status}`);
+      }
 
       if (requestId !== lastRequestIdRef.current) {
         return null;
@@ -30,12 +31,12 @@ export default function useUsers() {
       setUsers(Array.isArray(data) ? data : [data]);
       setStatus({ message: "请求成功", type: "success" });
       return data;
-    } catch {
+    } catch(error) {
       if (requestId !== lastRequestIdRef.current) {
         return null;
       }
 
-      setStatus({ message: "请求失败", type: "error" });
+      setStatus({ message: error.message, type: "error" });
       return null;
     } finally {
       if (requestId === lastRequestIdRef.current) {
@@ -56,9 +57,12 @@ export default function useUsers() {
 
   const SearchUser = useCallback(
     async (userIdVal) => {
+      const SearchUser = useCallback(async (userIdVal) => {
+  const rawValue = String(userIdVal).trim();
       const userId = Number(userIdVal);
-      if (!userId || userId < 1 || userId > 10 || !Number.isInteger(userId)) {
+      if (!rawValue || userId < 1 || !Number.isInteger(userId)) {
         lastRequestIdRef.current += 1; // 增加请求 ID，取消未完成的请求
+        setLoading(false)
         setUsers([]);
         setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
         return;

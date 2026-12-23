@@ -2,13 +2,24 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 const PORT = 3000;
-app.use(cors({
+app.use(
+  cors({
     origin: "http://localhost:5173", // 允许来自 React 应用的请求
-})); // 允许跨域请求
+  }),
+); // 允许跨域请求
 
 // post新增用户需要提交JSON， express默认不会自动更新，所以要在所有路由之前添加
 // 先解析请求体，后面的路由才能读到req.body
 app.use(express.json());
+
+app.use((error, req, res, next) => {
+  if (error instanceof SyntaxError && "body" in error) {
+    return res.status(400).json({
+      message: "请求体必须是合法的JSON",
+    });
+  }
+  next(error);
+});
 
 const users = [
   {
@@ -60,27 +71,59 @@ app.get("/api/users/:id", (req, res) => {
 });
 
 // 新增用户
-app.post("/api/users",(req,res)=>{
-    const {name,email,phone,website,company} = req.body;
-    if(!name ||!email){
-        return res.status(400).join({
-            message:"姓名和邮箱不能为空"
-        })
-    }
-    const newUser = {
-        id:Math.max(...users.map((user)=>user.id),0)+1,
-        name:name.trim(),
-        email:email.trim(),
-        phone:phone?phone.trim():"",
-        website:website?website.trim():"",
-        company:{
-            name:company?.name?company?.name?.trim():""
-        }
-    }
-    users.push(newUser)
-    res.status(201).json(newUser)
-})
+// app.post("/api/users",(req,res)=>{
+//     const {name,email,phone,website,company} = req.body || {};
+//     if(!name ||!email){
+//         return res.status(400).json({
+//             message:"姓名和邮箱不能为空"
+//         })
+//     }
+//     const newUser = {
+//         id:Math.max(...users.map((user)=>user.id),0)+1,
+//         name:name.trim(),
+//         email:email.trim(),
+//         phone:phone?phone.trim():"",
+//         website:website?website.trim():"",
+//         company:{
+//             name:company?.name?company?.name?.trim():""
+//         }
+//     }
+//     users.push(newUser)
+//     res.status(201).json(newUser)
+// })
 
+// 新增用户
+app.post("/api/users", (req, res) => {
+  const { name, email, phone, website, company } = req.body || {};
+  if (typeof name !== "string" || typeof email !== "string") {
+    return res.status(400).json({
+      message: "姓名和邮箱必须是文本",
+    });
+  }
+
+  const trimmedName = name.trim();
+  const trimmedEmail = email.trim();
+  if (!trimmedName || !trimmedEmail) {
+    return res.status(400).json({
+      message: "姓名和邮箱不能为空",
+    });
+  }
+
+  const newUser = {
+    id: Math.max(...users.map((user) => user.id), 0) + 1,
+    name: trimmedName,
+    email: trimmedEmail,
+    phone: typeof phone === "string" ? phone.trim() : "",
+    website: typeof website === "string" ? website.trim() : "",
+    company: {
+      name:
+        typeof company?.name === "string" ? company.name.trim() : "未填写公司",
+    },
+  };
+
+  users.push(newUser)
+  return res.status(201).json(newUser)
+});
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);

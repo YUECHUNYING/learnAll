@@ -12,8 +12,7 @@ export default function useUser(userId) {
   const isValid =
     userId !== undefined &&
     Number.isInteger(id) &&
-    id >= 1 &&
-    id <= 10;
+    id >= 1;
 
   useEffect(() => {
     if (!isValid) return;
