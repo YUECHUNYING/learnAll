@@ -1,6 +1,10 @@
 const express = require("express");
+const cors = require("cors");
 const app = express();
 const PORT = 3000;
+app.use(cors({
+    origin: "http://localhost:5173", // 允许来自 React 应用的请求
+})); // 允许跨域请求
 
 const users = [
   {

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
-const API_URL = "https://jsonplaceholder.typicode.com/users";
+// const API_URL = "https://jsonplaceholder.typicode.com/users";
+const API_URL = "http://localhost:3000/api/users"; // 使用本地 API 服务器
 
 export default function useUser(userId) {
   const [user, setUser] = useState(null);
