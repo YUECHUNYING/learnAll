@@ -7,6 +7,8 @@ import SearchForm from "./components/SearchForm";
 import useUsers from "./hooks/useUsers";
 // import UserDetail from "./components/UserDetail";
 
+import AddUserForm from "./components/AddUserForm";
+
 //详情页面进行路由懒加载 只有当进入详情路由时才下载
 const UserDetail = lazy(() => import("./components/UserDetail"));
 
@@ -20,7 +22,7 @@ export default function App() {
   // const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   const [userId, setUserId] = useState("");
-  const { users, loading, status, loadUsers, SearchUser } = useUsers();
+  const { users, loading, creating, status, loadUsers, SearchUser, addUser } = useUsers();
 
   // async function requestData(url, loadingMessage) {
   //   setLoading(true);
@@ -214,6 +216,7 @@ export default function App() {
                   onSearch={() => SearchUser(userId)}
                   loading={loading}
                 />
+                <AddUserForm creating={creating} onAddUser={addUser}/>
                 <p className={status.type} aria-live="polite">
                   {status.message}
                 </p>

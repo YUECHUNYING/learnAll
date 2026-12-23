@@ -1,4 +1,4 @@
-import {useState, useEffect,useCallback,useRef} from 'react';
+import { useState, useEffect, useCallback, useRef } from "react";
 // const API_URL = "https://jsonplaceholder.typicode.com/users";
 const API_URL = "http://localhost:3000/api/users"; // 使用本地 API 服务器
 
@@ -7,6 +7,8 @@ export default function useUsers() {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ message: "", type: "" });
   const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
+
+  const [creating, setCreating] = useState(false);
 
   const requestData = useCallback(async (url, loadingMessage) => {
     const requestId = ++lastRequestIdRef.current; // 生成新的请求 ID
@@ -41,48 +43,95 @@ export default function useUsers() {
       }
     }
   }, []);
- 
+
   const loadUsers = useCallback(async () => {
     const data = await requestData(API_URL, "正在加载用户列表...");
     if (data) {
+      setStatus({
+        message: `用户列表加载成功, 共 ${data.length} 条记录`,
+        type: "success",
+      });
+    }
+  }, [requestData]);
+
+  const SearchUser = useCallback(
+    async (userIdVal) => {
+      const userId = Number(userIdVal);
+      if (!userId || userId < 1 || userId > 10 || !Number.isInteger(userId)) {
+        lastRequestIdRef.current += 1; // 增加请求 ID，取消未完成的请求
+        setUsers([]);
+        setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
+        return;
+      }
+      const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
+      if (user) {
+        setStatus({ message: "用户搜索成功", type: "success" });
+      }
+    },
+    [requestData],
+  );
+
+
+  // 新增用户
+  const addUser = useCallback(async (userData)=>{
+    const requestId = ++lastRequestIdRef.current;
+
+    setCreating(true);
+    setStatus({message:"正在新增用户...",type:""});
+
+    try{
+      const response = await fetch(API_URL,{
+        method:"POST",
+        headers:{
+          "Content-Type":"application/json",
+        },
+        body:JSON.stringify(userData)
+      })
+      const data = await response.json()
+      if(!response.ok){
+        throw new Error(data.message || "新增用户失败")
+      }
+      if(requestId !==lastRequestIdRef.current){
+        return null
+      }
+      setUsers((currentUsers)=>[...currentUsers,data]);
+      setStatus({
+        message:"用户新增成功",
+        type:"success"
+      })
+      return data
+    }catch(error){
+      if(requestId === lastRequestIdRef.current){
         setStatus({
-            message: `用户列表加载成功, 共 ${data.length} 条记录`,
-            type: "success",
-        });
-    }
-  }, [requestData]);
-
-  const SearchUser = useCallback(async (userIdVal) => {
-    const userId = Number(userIdVal);
-    if (!userId || userId < 1 || userId > 10 || !Number.isInteger(userId)) {
-      lastRequestIdRef.current += 1; // 增加请求 ID，取消未完成的请求
-      setUsers([]);  
-      setStatus({ message: "请输入有效的用户ID（1-10）", type: "error" });
-      return;
-    }
-    const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
-    if (user) {
-      setStatus({ message: "用户搜索成功", type: "success" });
+          message:error.message,
+          type:"error"
+        })
+      }
+      return null
+    }finally{
+      if(requestId ===lastRequestIdRef.current){
+        setCreating(false)
+      }
     }
 
-  }, [requestData]);
+  },[])
 
+  useEffect(() => {
+    // 加载函数会请求外部 API；这里允许其启动异步加载流程。
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    loadUsers();
+    return () => {
+      lastRequestIdRef.current += 1; // 组件卸载时增加请求 ID，取消未完成的请求
+    };
+  }, [loadUsers]);
 
-    useEffect(() => {
-        // 加载函数会请求外部 API；这里允许其启动异步加载流程。
-        // eslint-disable-next-line react-hooks/set-state-in-effect
-        loadUsers()
-        return () => {
-            lastRequestIdRef.current += 1; // 组件卸载时增加请求 ID，取消未完成的请求
-        }
-    }, [loadUsers]);
- 
-    
-    return {
-        users,
-        loading,
-        status,
-        loadUsers,
-        SearchUser
-    }
+  return {
+    users,
+    loading,
+    creating,
+    status,
+    loadUsers,
+    SearchUser,
+    addUser
+  };
 }

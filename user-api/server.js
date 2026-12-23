@@ -71,10 +71,10 @@ app.post("/api/users",(req,res)=>{
         id:Math.max(...users.map((user)=>user.id),0)+1,
         name:name.trim(),
         email:email.trim(),
-        phone:phone.trim()||"",
-        website:website.trim()||"",
+        phone:phone?phone.trim():"",
+        website:website?website.trim():"",
         company:{
-            name:company?.name?.trim()||""
+            name:company?.name?company?.name?.trim():""
         }
     }
     users.push(newUser)
