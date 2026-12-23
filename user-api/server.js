@@ -6,6 +6,10 @@ app.use(cors({
     origin: "http://localhost:5173", // 允许来自 React 应用的请求
 })); // 允许跨域请求
 
+// post新增用户需要提交JSON， express默认不会自动更新，所以要在所有路由之前添加
+// 先解析请求体，后面的路由才能读到req.body
+app.use(express.json());
+
 const users = [
   {
     id: 1,
@@ -33,10 +37,11 @@ const users = [
   },
 ];
 
+// 获取用户数据列表
 app.get("/api/users", (req, res) => {
   res.json(users);
 });
-
+// 获取用户详情
 app.get("/api/users/:id", (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
@@ -53,6 +58,29 @@ app.get("/api/users/:id", (req, res) => {
   }
   res.json(user);
 });
+
+// 新增用户
+app.post("/api/users",(req,res)=>{
+    const {name,email,phone,website,company} = req.body;
+    if(!name ||!email){
+        return res.status(400).join({
+            message:"姓名和邮箱不能为空"
+        })
+    }
+    const newUser = {
+        id:Math.max(...users.map((user)=>user.id),0)+1,
+        name:name.trim(),
+        email:email.trim(),
+        phone:phone.trim()||"",
+        website:website.trim()||"",
+        company:{
+            name:company?.name?.trim()||""
+        }
+    }
+    users.push(newUser)
+    res.status(201).json(newUser)
+})
+
 
 app.listen(PORT, () => {
   console.log(`Server is running on http://localhost:${PORT}`);
