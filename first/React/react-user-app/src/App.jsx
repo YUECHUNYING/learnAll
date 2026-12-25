@@ -23,7 +23,7 @@ export default function App() {
   // const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   const [userId, setUserId] = useState("");
-  const { users, loading, creating, status, loadUsers, SearchUser, addUser } = useUsers();
+  const { users, loading, creating, status,deleteId, deleteUser, loadUsers, SearchUser, addUser } = useUsers();
 
   // async function requestData(url, loadingMessage) {
   //   setLoading(true);
@@ -227,7 +227,7 @@ export default function App() {
                   {users.length === 0 ? (
                     <p>暂无用户数据</p>
                   ) : (
-                    users.map((user) => <UserCard key={user.id} user={user} />)
+                    users.map((user) => <UserCard key={user.id} user={user} deleting={deleteId===user.id} onDelete={deleteUser} />)
                   )}
                 </div>
               </>

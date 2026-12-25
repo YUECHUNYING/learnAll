@@ -1,12 +1,13 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 // const API_URL = "https://jsonplaceholder.typicode.com/users";
 // const API_URL = "http://localhost:3000/api/users"; // 使用本地 API 服务器
-const  API_URL = import.meta.env.VITE_API_URL
+const API_URL = import.meta.env.VITE_API_URL;
 
 export default function useUsers() {
   const [users, setUsers] = useState([]);
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ message: "", type: "" });
+  const [deleteId, setDeleteId] = useState(null);
   const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   const [creating, setCreating] = useState(false);
@@ -118,6 +119,47 @@ export default function useUsers() {
     }
   }, []);
 
+  // 删除用户
+  const deleteUser = useCallback(async (id) => {
+    if (!Number.isInteger(id) || id < 1) return false;
+    const requestId = ++lastRequestIdRef.current;
+    setDeleteId(id);
+    setStatus({ message: "正在删除用户", type: "" });
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: "DELETE",
+      });
+      if (response.status == 204) {
+        if (requestId !== lastRequestIdRef.current) {
+          return false;
+        }
+        setUsers((currentUsers) =>
+          currentUsers.filter((user) => user.id !== id),
+        );
+        setStatus({
+          message: "用户删除成功",
+          type: "success",
+        });
+        return true;
+      }
+      const data = await response.json();
+      throw new Error(data.message || "删除失败");
+    } catch (error) {
+      if (requestId === lastRequestIdRef.current) {
+        setStatus({
+          message: error.message,
+          type: "error",
+        });
+      }
+
+      return false;
+    } finally {
+      if (requestId === lastRequestIdRef.current) {
+        setDeleteId(null);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     // 加载函数会请求外部 API；这里允许其启动异步加载流程。
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -132,8 +174,10 @@ export default function useUsers() {
     loading,
     creating,
     status,
+    deleteId,
     loadUsers,
     SearchUser,
     addUser,
+    deleteUser,
   };
 }

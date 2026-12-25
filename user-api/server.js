@@ -8,7 +8,7 @@ function cleanText(value, maxLength) {
 }
 
 function isValidEmail(value) {
-  return /^[^\s@+@[^\s@]+\.[^\s@]+$/.test(value);
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 }
 
 const PORT = Number(process.env.PORT) || 3000;
@@ -153,6 +153,23 @@ app.post("/api/users", (req, res) => {
 
   users.push(newUser);
   return res.status(201).json(newUser);
+});
+
+app.delete("/api/users/:id", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({
+      message: "用户id必须是整数",
+    });
+  }
+  const index = users.findIndex((user) => user.id === id);
+  if (index === -1) {
+    return res.status(404).json({
+      message: "用户不存在",
+    });
+  }
+  users.splice(index, 1);
+  return res.status(204).send(); //表示删除成功，但是没有响应体 不需要解析JSON
 });
 
 app.listen(PORT, () => {
