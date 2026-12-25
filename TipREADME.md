@@ -27,3 +27,21 @@ npm run build
 
 PATCH局部更新接口，Patch和put的区别是patch只更新提交的字段，对于没提交的字段保持不变
 
+现在的数据users=[] 是保存在node.js的进程内存中，重启后端数据会消失；无法方便的进行复杂查询、多个后端实例不能共享同一份数据；并发修改时容易出现冲突
+用PostgreSQL:数据会保存到磁盘上
+
+prisma 命令行、模型生成等开发工具
+@prisma/client Node.js中操作数据库的客户端
+npm install prisma@6 @prisma/client@6
+
+初始化Prisma
+npx prisma init --datasource-provider postgresql
+
+在后端.env文件中添加：
+DATABASE_URL="postgresql://postgres:你的密码@localhost:5432/user_system"
+读取现有数据表：
+npx prisma db pull
+ 生成 Prisma Client:
+npx prisma generate
+检查是否成功
+npx prisma validate

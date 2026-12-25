@@ -2,6 +2,7 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 require("dotenv").config();
+const prisma = require("./db");
 
 function cleanText(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
@@ -65,25 +66,101 @@ const users = [
 ];
 
 // 获取用户数据列表
-app.get("/api/users", (req, res) => {
-  res.json(users);
+// app.get("/api/users", (req, res) => {
+//   res.json(users);
+// });
+
+// 获取用户数据 改为数据库查询
+app.get("/api/users", async (req, res) => {
+  try {
+    const users = await prisma.users.findMany({
+      orderBy: {
+        id: "asc",
+      },
+    });
+
+    const result = users.map((user) => ({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      website: user.website,
+      company: {
+        name: user.company_name,
+      },
+      created_at: user.created_at,
+    }));
+    res.json(result);
+  } catch (error) {
+    res.status(500).json({
+      message: "服务器暂时无法获取用户列表",
+    });
+  }
 });
+
 // 获取用户详情
-app.get("/api/users/:id", (req, res) => {
+// app.get("/api/users/:id", (req, res) => {
+//   const id = Number(req.params.id);
+//   if (!Number.isInteger(id) || id < 1) {
+//     return res.status(400).json({
+//       message: "用户ID必须是正整数",
+//     });
+//   }
+
+//   const user = users.find((u) => u.id === id);
+//   if (!user) {
+//     return res.status(404).json({
+//       message: "用户不存在",
+//     });
+//   }
+//   res.json(user);
+// });
+
+// 获取用户详情改为拉取数据库查询
+app.get("/api/users/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
       message: "用户ID必须是正整数",
     });
   }
+  try {
+    const user = await prisma.users.findUnique({
+      where:{
+        id:id,
+      },
+    });
 
-  const user = users.find((u) => u.id === id);
-  if (!user) {
-    return res.status(404).json({
-      message: "用户不存在",
+    if (!user) {
+      return res.status(404).json({
+        message: "用户不存在",
+      });
+    }
+
+    res.json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      website: user.website,
+      company: {
+        name: user.company_name,
+      },
+      created_at: user.created_at,
+    });
+  } catch (error) {
+    res.status(500).json({
+      message: "服务器暂时无法获取用户详情数据",
     });
   }
-  res.json(user);
+
+  // const user = users.find((u) => u.id === id);
+  // if (!user) {
+  //   return res.status(404).json({
+  //     message: "用户不存在",
+  //   });
+  // }
+  // res.json(user);
 });
 
 // 新增用户
@@ -160,7 +237,7 @@ app.delete("/api/users/:id", (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
-      message: "用户id必须是整数"
+      message: "用户id必须是整数",
     });
   }
   const index = users.findIndex((user) => user.id === id);
@@ -184,11 +261,11 @@ app.patch("/api/users/:id", (req, res) => {
 
   // const user = users.find((item) => item.id === id);
   const index = users.findIndex((item) => item.id === id);
-  const user = users[index]
+  const user = users[index];
   const updateUser = {
     ...user,
-    company:{...user.company}
-  }
+    company: { ...user.company },
+  };
 
   if (!user) {
     return res.status(404).json({
