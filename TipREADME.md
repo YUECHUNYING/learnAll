@@ -9,3 +9,11 @@ Invoke-RestMethod -Method Post `
   -Body '{"name":"张三","email":"zhangsan@example.com"}'
 
 在powershell中测试接口 【】
+用环境变量配置端口和CORS
+Node.js不会自动读取.env文件，需要dotenv
+新建.env文件
+.env.example是配置模板，可以提交到Git; 
+.env保存本机实际配置，不应提交
+
+所有以VITE_开头的变量都会进入浏览器构建产物，用户可以看到
+所以下面内容绝不能放进前端环境变量：数据库密码、大模型API Key 支付密钥 JWT签名密钥 【密钥只保存在后端环境变量中】

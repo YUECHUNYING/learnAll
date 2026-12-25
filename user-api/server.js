@@ -1,12 +1,18 @@
 const express = require("express");
 const cors = require("cors");
 const app = express();
-const PORT = 3000;
-app.use(
-  cors({
-    origin: "http://localhost:5173", // 允许来自 React 应用的请求
-  }),
-); // 允许跨域请求
+require("dotenv").config();
+
+const PORT = Number(process.env.PORT) || 3000;
+app.use(cors({
+  origin: process.env.CLIENT_ORIGIN || "http://localhost:5173"
+}))
+// const PORT = 3000;
+// app.use(
+//   cors({
+//     origin: "http://localhost:5173", // 允许来自 React 应用的请求
+//   }),
+// ); // 允许跨域请求
 
 // post新增用户需要提交JSON， express默认不会自动更新，所以要在所有路由之前添加
 // 先解析请求体，后面的路由才能读到req.body
