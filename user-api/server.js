@@ -38,33 +38,6 @@ app.use((error, req, res, next) => {
   next(error);
 });
 
-const users = [
-  {
-    id: 1,
-    name: "Leanne Graham",
-    email: "Sincere@april.biz",
-    phone: "1-770-736-8031 x56442",
-    website: "hildegard.org",
-    company: { name: "Romaguera-Crona" },
-  },
-  {
-    id: 2,
-    name: "Ervin Howell",
-    email: "Shanna@melissa.tv",
-    phone: "010-692-6593 x09125",
-    website: "anastasia.net",
-    company: { name: "Deckow-Crist" },
-  },
-  {
-    id: 3,
-    name: "Clementine Bauch",
-    email: "Nathan@yesenia.net",
-    phone: "1-463-123-4447",
-    website: "ramiro.info",
-    company: { name: "Romaguera-Jacobson" },
-  },
-];
-
 // 获取用户数据列表
 // app.get("/api/users", (req, res) => {
 //   res.json(users);
@@ -276,6 +249,11 @@ app.post("/api/users", async (req, res) => {
       created_at: user.created_at,
     });
   } catch (error) {
+  if (error.code === "P2002") {
+    return res.status(409).json({
+      message: "邮箱已存在",
+    });
+  }
     return res.status(500).json({
       message: "新增用户失败，请稍后重试",
     });
