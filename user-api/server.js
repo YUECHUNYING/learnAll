@@ -182,7 +182,14 @@ app.patch("/api/users/:id", (req, res) => {
     });
   }
 
-  const user = users.find((item) => item.id === id);
+  // const user = users.find((item) => item.id === id);
+  const index = users.findIndex((item) => item.id === id);
+  const user = users[index]
+  const updateUser = {
+    ...user,
+    company:{...user.company}
+  }
+
   if (!user) {
     return res.status(404).json({
       message: "用户不存在",
@@ -206,7 +213,7 @@ app.patch("/api/users/:id", (req, res) => {
     if (!value) {
       return res.status(400).json({ message: "姓名不能为空" });
     }
-    user.name = value;
+    updateUser.name = value;
   }
 
   if (email !== undefined) {
@@ -214,21 +221,22 @@ app.patch("/api/users/:id", (req, res) => {
     if (!isValidEmail(value)) {
       return res.status(400).json({ message: "邮件格式不正确" });
     }
-    user.email = value;
+    updateUser.email = value;
   }
-  if (phone !== undefined) user.phone = cleanText(phone, 30);
-  if (website !== undefined) user.website = cleanText(website, 120);
+  if (phone !== undefined) updateUser.phone = cleanText(phone, 30);
+  if (website !== undefined) updateUser.website = cleanText(website, 120);
   if (company !== undefined) {
     if (typeof company?.name !== "string") {
       return res.status(400).json({
         message: "公司名称必须是文本",
       });
     }
-    user.company = {
+    updateUser.company = {
       name: company?.name.trim() || "",
     };
   }
-  return res.json(user);
+  users[index] = updateUser;
+  return res.json(updateUser);
 });
 
 app.listen(PORT, () => {
