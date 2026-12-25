@@ -17,3 +17,9 @@ Node.js不会自动读取.env文件，需要dotenv
 
 所有以VITE_开头的变量都会进入浏览器构建产物，用户可以看到
 所以下面内容绝不能放进前端环境变量：数据库密码、大模型API Key 支付密钥 JWT签名密钥 【密钥只保存在后端环境变量中】
+
+
+git status
+如果 .env 已经被 Git 跟踪，仅添加 .gitignore 不够，还需要先从 Git 索引移除 : git rm --cached .env
+npm run lint
+npm run build

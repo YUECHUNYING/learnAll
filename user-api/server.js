@@ -3,10 +3,20 @@ const cors = require("cors");
 const app = express();
 require("dotenv").config();
 
+function cleanText(value, maxLength) {
+  return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
+}
+
+function isValidEmail(value) {
+  return /^[^\s@+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 const PORT = Number(process.env.PORT) || 3000;
-app.use(cors({
-  origin: process.env.CLIENT_ORIGIN || "http://localhost:5173"
-}))
+app.use(
+  cors({
+    origin: process.env.CLIENT_ORIGIN || "http://localhost:5173",
+  }),
+);
 // const PORT = 3000;
 // app.use(
 //   cors({
@@ -107,11 +117,25 @@ app.post("/api/users", (req, res) => {
     });
   }
 
-  const trimmedName = name.trim();
-  const trimmedEmail = email.trim();
+  // const trimmedName = name.trim();
+  // const trimmedEmail = email.trim();
+  //   if (!trimmedName || !trimmedEmail) {
+  //   return res.status(400).json({
+  //     message: "姓名和邮箱不能为空",
+  //   });
+  // }
+
+  const trimmedName = cleanText(name, 50);
+  const trimmedEmail = cleanText(email, 50);
   if (!trimmedName || !trimmedEmail) {
     return res.status(400).json({
       message: "姓名和邮箱不能为空",
+    });
+  }
+
+  if (!isValidEmail(trimmedEmail)) {
+    return res.status(400).json({
+      message: "邮箱格式不正确",
     });
   }
 
@@ -127,8 +151,8 @@ app.post("/api/users", (req, res) => {
     },
   };
 
-  users.push(newUser)
-  return res.status(201).json(newUser)
+  users.push(newUser);
+  return res.status(201).json(newUser);
 });
 
 app.listen(PORT, () => {
