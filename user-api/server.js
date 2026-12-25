@@ -155,11 +155,12 @@ app.post("/api/users", (req, res) => {
   return res.status(201).json(newUser);
 });
 
+//删除接口
 app.delete("/api/users/:id", (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
-      message: "用户id必须是整数",
+      message: "用户id必须是整数"
     });
   }
   const index = users.findIndex((user) => user.id === id);
@@ -170,6 +171,64 @@ app.delete("/api/users/:id", (req, res) => {
   }
   users.splice(index, 1);
   return res.status(204).send(); //表示删除成功，但是没有响应体 不需要解析JSON
+});
+
+// 修改接口 patch方法
+app.patch("/api/users/:id", (req, res) => {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id < 1) {
+    return res.status(400).json({
+      message: "用户ID必须是正整数",
+    });
+  }
+
+  const user = users.find((item) => item.id === id);
+  if (!user) {
+    return res.status(404).json({
+      message: "用户不存在",
+    });
+  }
+
+  const { name, email, phone, website, company } = req.body || {};
+
+  if (
+    (name !== undefined && typeof name !== "string") ||
+    (email !== undefined && typeof email !== "string") ||
+    (phone !== undefined && typeof phone !== "string") ||
+    (website !== undefined && typeof website !== "string")
+  ) {
+    return res.status(400).json({
+      message: "用户资料必须是文本",
+    });
+  }
+  if (name !== undefined) {
+    const value = cleanText(name, 50);
+    if (!value) {
+      return res.status(400).json({ message: "姓名不能为空" });
+    }
+    user.name = value;
+  }
+
+  if (email !== undefined) {
+    const value = cleanText(email, 50);
+    if (!isValidEmail(value)) {
+      return res.status(400).json({ message: "邮件格式不正确" });
+    }
+    user.email = value;
+  }
+  if (phone !== undefined) user.phone = cleanText(phone, 30);
+  if (website !== undefined) user.website = cleanText(website, 120);
+  if (company !== undefined) {
+    if (typeof company?.name !== "string") {
+      return res.status(400).json({
+        message: "公司名称必须是文本",
+      });
+    }
+    user.company = {
+      name: company?.name.trim() || "",
+    };
+  }
+  return res.json(user);
 });
 
 app.listen(PORT, () => {

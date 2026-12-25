@@ -8,6 +8,7 @@ export default function useUsers() {
   const [loading, setLoading] = useState(false);
   const [status, setStatus] = useState({ message: "", type: "" });
   const [deleteId, setDeleteId] = useState(null);
+  const [updatingId, setUpdatingId] = useState(null);
   const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   const [creating, setCreating] = useState(false);
@@ -160,6 +161,52 @@ export default function useUsers() {
     }
   }, []);
 
+  //编辑用户
+  const updateUser = useCallback(async (id, updates) => {
+    if (!Number.isInteger(id) || id < 1) return false;
+
+    const requestId = ++lastRequestIdRef.current;
+    setUpdatingId(id);
+    setStatus({ message: "正在修改用户资料", type: "" });
+    try {
+      const response = await fetch(`${API_URL}/${id}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(updates),
+      });
+
+      const data = await response.json();
+      if (!response.ok) {
+        throw new Error(data.message || "更新失败");
+      }
+      if (requestId !== lastRequestIdRef.current) return false;
+      setUsers((currentUsers) =>
+        currentUsers.map((user) => (user.id == id ? data : user)),
+      );
+
+      setStatus({
+        message: "用户资料更新成",
+        type: "success",
+      });
+      return true;
+    } catch (error) {
+      if (requestId === lastRequestIdRef.current) {
+        setStatus({
+          message: error.message,
+          type: "error",
+        });
+      }
+
+      return false;
+    } finally {
+      if (requestId === lastRequestIdRef.current) {
+        setUpdatingId(null);
+      }
+    }
+  }, []);
+
   useEffect(() => {
     // 加载函数会请求外部 API；这里允许其启动异步加载流程。
     // eslint-disable-next-line react-hooks/set-state-in-effect
@@ -175,9 +222,11 @@ export default function useUsers() {
     creating,
     status,
     deleteId,
+    updatingId,
     loadUsers,
     SearchUser,
     addUser,
     deleteUser,
+    updateUser
   };
 }

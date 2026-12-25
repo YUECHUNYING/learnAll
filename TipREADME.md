@@ -23,3 +23,7 @@ git status
 如果 .env 已经被 Git 跟踪，仅添加 .gitignore 不够，还需要先从 Git 索引移除 : git rm --cached .env
 npm run lint
 npm run build
+
+
+PATCH局部更新接口，Patch和put的区别是patch只更新提交的字段，对于没提交的字段保持不变
+

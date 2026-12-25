@@ -9,6 +9,7 @@ import useUsers from "./hooks/useUsers";
 
 import AddUserForm from "./components/AddUserForm";
 import StatusMessage from "./components/StatusMessage";
+import EditUserForm from "./components/EditUserForm";
 
 //详情页面进行路由懒加载 只有当进入详情路由时才下载
 const UserDetail = lazy(() => import("./components/UserDetail"));
@@ -23,7 +24,20 @@ export default function App() {
   // const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   const [userId, setUserId] = useState("");
-  const { users, loading, creating, status,deleteId, deleteUser, loadUsers, SearchUser, addUser } = useUsers();
+  const {
+    users,
+    loading,
+    creating,
+    status,
+    deleteId,
+    updatingId,
+    updateUser,
+    deleteUser,
+    loadUsers,
+    SearchUser,
+    addUser,
+  } = useUsers();
+  const [editingUser,setEditingUser] = useState(null)
 
   // async function requestData(url, loadingMessage) {
   //   setLoading(true);
@@ -217,17 +231,29 @@ export default function App() {
                   onSearch={() => SearchUser(userId)}
                   loading={loading}
                 />
-                <AddUserForm creating={creating} onAddUser={addUser}/>
+                <AddUserForm creating={creating} onAddUser={addUser} />
                 {/* <p className={status.type} aria-live="polite">
                   {status.message}
                 </p> */}
-                <StatusMessage status={status}/>
+                <StatusMessage status={status} />
+                {editingUser && (
+                  <EditUserForm key={editingUser.id} user={editingUser} saving={updatingId===editingUser.id} onSave={updateUser} onCancle={()=>setEditingUser(null)}></EditUserForm>
+                )}
+
 
                 <div className="user-list">
                   {users.length === 0 ? (
                     <p>暂无用户数据</p>
                   ) : (
-                    users.map((user) => <UserCard key={user.id} user={user} deleting={deleteId===user.id} onDelete={deleteUser} />)
+                    users.map((user) => (
+                      <UserCard
+                        key={user.id}
+                        user={user}
+                        deleting={deleteId === user.id}
+                        onDelete={deleteUser}
+                        onEdit={()=>setEditingUser(user)}
+                      />
+                    ))
                   )}
                 </div>
               </>
