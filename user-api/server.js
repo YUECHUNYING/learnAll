@@ -126,8 +126,8 @@ app.get("/api/users/:id", async (req, res) => {
   }
   try {
     const user = await prisma.users.findUnique({
-      where:{
-        id:id,
+      where: {
+        id: id,
       },
     });
 
@@ -186,22 +186,60 @@ app.get("/api/users/:id", async (req, res) => {
 // })
 
 // 新增用户
-app.post("/api/users", (req, res) => {
+// app.post("/api/users", (req, res) => {
+//   const { name, email, phone, website, company } = req.body || {};
+//   if (typeof name !== "string" || typeof email !== "string") {
+//     return res.status(400).json({
+//       message: "姓名和邮箱必须是文本",
+//     });
+//   }
+
+//   // const trimmedName = name.trim();
+//   // const trimmedEmail = email.trim();
+//   //   if (!trimmedName || !trimmedEmail) {
+//   //   return res.status(400).json({
+//   //     message: "姓名和邮箱不能为空",
+//   //   });
+//   // }
+
+//   const trimmedName = cleanText(name, 50);
+//   const trimmedEmail = cleanText(email, 50);
+//   if (!trimmedName || !trimmedEmail) {
+//     return res.status(400).json({
+//       message: "姓名和邮箱不能为空",
+//     });
+//   }
+
+//   if (!isValidEmail(trimmedEmail)) {
+//     return res.status(400).json({
+//       message: "邮箱格式不正确",
+//     });
+//   }
+
+//   const newUser = {
+//     id: Math.max(...users.map((user) => user.id), 0) + 1,
+//     name: trimmedName,
+//     email: trimmedEmail,
+//     phone: typeof phone === "string" ? phone.trim() : "",
+//     website: typeof website === "string" ? website.trim() : "",
+//     company: {
+//       name:
+//         typeof company?.name === "string" ? company.name.trim() : "未填写公司",
+//     },
+//   };
+
+//   users.push(newUser);
+//   return res.status(201).json(newUser);
+// });
+
+// 新增用户改为连接数据库
+app.post("/api/users", async (req, res) => {
   const { name, email, phone, website, company } = req.body || {};
   if (typeof name !== "string" || typeof email !== "string") {
     return res.status(400).json({
       message: "姓名和邮箱必须是文本",
     });
   }
-
-  // const trimmedName = name.trim();
-  // const trimmedEmail = email.trim();
-  //   if (!trimmedName || !trimmedEmail) {
-  //   return res.status(400).json({
-  //     message: "姓名和邮箱不能为空",
-  //   });
-  // }
-
   const trimmedName = cleanText(name, 50);
   const trimmedEmail = cleanText(email, 50);
   if (!trimmedName || !trimmedEmail) {
@@ -216,60 +254,151 @@ app.post("/api/users", (req, res) => {
     });
   }
 
-  const newUser = {
-    id: Math.max(...users.map((user) => user.id), 0) + 1,
-    name: trimmedName,
-    email: trimmedEmail,
-    phone: typeof phone === "string" ? phone.trim() : "",
-    website: typeof website === "string" ? website.trim() : "",
-    company: {
-      name:
-        typeof company?.name === "string" ? company.name.trim() : "未填写公司",
-    },
-  };
-
-  users.push(newUser);
-  return res.status(201).json(newUser);
+  try {
+    const user = await prisma.users.create({
+      data: {
+        name: trimmedName,
+        email: trimmedEmail,
+        phone: cleanText(phone, 30),
+        website: cleanText(website, 120),
+        company_name: cleanText(company?.name, 100) || "",
+      },
+    });
+    return res.status(201).json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      website: user.website,
+      company: {
+        name: user.company_name,
+      },
+      created_at: user.created_at,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "新增用户失败，请稍后重试",
+    });
+  }
 });
 
 //删除接口
-app.delete("/api/users/:id", (req, res) => {
+// app.delete("/api/users/:id", (req, res) => {
+//   const id = Number(req.params.id);
+//   if (!Number.isInteger(id) || id < 1) {
+//     return res.status(400).json({
+//       message: "用户id必须是整数",
+//     });
+//   }
+//   const index = users.findIndex((user) => user.id === id);
+//   if (index === -1) {
+//     return res.status(404).json({
+//       message: "用户不存在",
+//     });
+//   }
+//   users.splice(index, 1);
+//   return res.status(204).send(); //表示删除成功，但是没有响应体 不需要解析JSON
+// });
+
+// 删除接口 迁移到数据库
+app.delete("/api/users/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
       message: "用户id必须是整数",
     });
   }
-  const index = users.findIndex((user) => user.id === id);
-  if (index === -1) {
-    return res.status(404).json({
-      message: "用户不存在",
+
+  try {
+    await prisma.users.delete({
+      where: { id },
+    });
+    return res.status(204).send();
+  } catch (error) {
+    if (error.code === "P2025") {
+      return res.status(404).json({
+        message: "用户不存在",
+      });
+    }
+    console.error("DELETE 用户失败:", error);
+    return res.status(500).json({
+      message: "删除用户失败，请稍后重试",
     });
   }
-  users.splice(index, 1);
-  return res.status(204).send(); //表示删除成功，但是没有响应体 不需要解析JSON
 });
 
 // 修改接口 patch方法
-app.patch("/api/users/:id", (req, res) => {
+// app.patch("/api/users/:id", (req, res) => {
+//   const id = Number(req.params.id);
+//   if (!Number.isInteger(id) || id < 1) {
+//     return res.status(400).json({
+//       message: "用户ID必须是正整数",
+//     });
+//   }
+
+//   // const user = users.find((item) => item.id === id);
+//   const index = users.findIndex((item) => item.id === id);
+//   const user = users[index];
+//   const updateUser = {
+//     ...user,
+//     company: { ...user.company },
+//   };
+
+//   if (!user) {
+//     return res.status(404).json({
+//       message: "用户不存在",
+//     });
+//   }
+
+//   const { name, email, phone, website, company } = req.body || {};
+
+//   if (
+//     (name !== undefined && typeof name !== "string") ||
+//     (email !== undefined && typeof email !== "string") ||
+//     (phone !== undefined && typeof phone !== "string") ||
+//     (website !== undefined && typeof website !== "string")
+//   ) {
+//     return res.status(400).json({
+//       message: "用户资料必须是文本",
+//     });
+//   }
+//   if (name !== undefined) {
+//     const value = cleanText(name, 50);
+//     if (!value) {
+//       return res.status(400).json({ message: "姓名不能为空" });
+//     }
+//     updateUser.name = value;
+//   }
+
+//   if (email !== undefined) {
+//     const value = cleanText(email, 50);
+//     if (!isValidEmail(value)) {
+//       return res.status(400).json({ message: "邮件格式不正确" });
+//     }
+//     updateUser.email = value;
+//   }
+//   if (phone !== undefined) updateUser.phone = cleanText(phone, 30);
+//   if (website !== undefined) updateUser.website = cleanText(website, 120);
+//   if (company !== undefined) {
+//     if (typeof company?.name !== "string") {
+//       return res.status(400).json({
+//         message: "公司名称必须是文本",
+//       });
+//     }
+//     updateUser.company = {
+//       name: company?.name.trim() || "",
+//     };
+//   }
+//   users[index] = updateUser;
+//   return res.json(updateUser);
+// });
+
+// 修改接口 使用数据库
+app.patch("/api/users/:id", async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
       message: "用户ID必须是正整数",
-    });
-  }
-
-  // const user = users.find((item) => item.id === id);
-  const index = users.findIndex((item) => item.id === id);
-  const user = users[index];
-  const updateUser = {
-    ...user,
-    company: { ...user.company },
-  };
-
-  if (!user) {
-    return res.status(404).json({
-      message: "用户不存在",
     });
   }
 
@@ -285,6 +414,7 @@ app.patch("/api/users/:id", (req, res) => {
       message: "用户资料必须是文本",
     });
   }
+  const updateUser = {};
   if (name !== undefined) {
     const value = cleanText(name, 50);
     if (!value) {
@@ -308,12 +438,45 @@ app.patch("/api/users/:id", (req, res) => {
         message: "公司名称必须是文本",
       });
     }
-    updateUser.company = {
-      name: company?.name.trim() || "",
-    };
+    updateUser.company_name = cleanText(company.name, 100);
   }
-  users[index] = updateUser;
-  return res.json(updateUser);
+  if (Object.keys(updateUser).length === 0) {
+    return res.status(400).json({
+      message: "没有可更新的字段",
+    });
+  }
+
+  try {
+    const user = await prisma.users.update({
+      where: { id },
+      data: updateUser,
+    });
+    return res.json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      website: user.website,
+      company: {
+        name: user.company_name,
+      },
+      created_at: user.created_at,
+    });
+  } catch (error) {
+    if (error.code === "P2025") {
+      return res.status(404).json({
+        message: "用户不存在",
+      });
+    }
+    if (error.code === "P2002") {
+      return res.status(409).json({
+        message: "邮箱已被其他用户使用",
+      });
+    }
+    return res.status(500).json({
+      message: "修改用户失败，请稍后重试",
+    });
+  }
 });
 
 app.listen(PORT, () => {
