@@ -167,13 +167,49 @@ app.post("/api/auth/login", async (req, res) => {
   }
 });
 
+function authenticateToken(req, res, next) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith("Bearer ")) {
+    return res.status(401).json({
+      message: "请先登录",
+    });
+  }
+  const token = authHeader.slice(7).trim();
+  if (!token) {
+    return res.status(401).json({
+      message: "Token不能为空",
+    });
+  }
+
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET);
+    if (!decoded.userId) {
+      return res.status(401).json({
+        message: "token无效",
+      });
+    }
+    req.user = {
+      id: decoded.userId,
+    };
+    return next();
+  } catch (error) {
+    const message =
+      error.name === "TokenExpiredError"
+        ? "登录已过期,请重新登录"
+        : "Token无效，请重新登录";
+    return res.status(401).json({
+      message,
+    });
+  }
+}
+
 // 获取用户数据列表
 // app.get("/api/users", (req, res) => {
 //   res.json(users);
 // });
 
 // 获取用户数据 改为数据库查询
-app.get("/api/users", async (req, res) => {
+app.get("/api/users",authenticateToken, async (req, res) => {
   try {
     const users = await prisma.users.findMany({
       orderBy: {
@@ -219,7 +255,7 @@ app.get("/api/users", async (req, res) => {
 // });
 
 // 获取用户详情改为拉取数据库查询
-app.get("/api/users/:id", async (req, res) => {
+app.get("/api/users/:id",authenticateToken, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
@@ -335,7 +371,7 @@ app.get("/api/users/:id", async (req, res) => {
 // });
 
 // 新增用户改为连接数据库
-app.post("/api/users", async (req, res) => {
+app.post("/api/users", authenticateToken,async (req, res) => {
   const { name, email, phone, website, company } = req.body || {};
   if (typeof name !== "string" || typeof email !== "string") {
     return res.status(400).json({
@@ -408,7 +444,7 @@ app.post("/api/users", async (req, res) => {
 // });
 
 // 删除接口 迁移到数据库
-app.delete("/api/users/:id", async (req, res) => {
+app.delete("/api/users/:id",authenticateToken, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
@@ -501,7 +537,7 @@ app.delete("/api/users/:id", async (req, res) => {
 // });
 
 // 修改接口 使用数据库
-app.patch("/api/users/:id", async (req, res) => {
+app.patch("/api/users/:id",authenticateToken, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
