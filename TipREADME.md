@@ -45,3 +45,14 @@ npx prisma db pull
 npx prisma generate
 检查是否成功
 npx prisma validate
+
+
+【版本号升级及推送远端】 【后续尝试自动发版】
+npm version patch -m "chore: bump version to %s"
+
+把 package.json（及锁文件）的版本改为 1.0.1
+自动 git commit，提交信息就是 chore: bump version to 1.0.1
+自动打 tag v1.0.1（v 前缀是 npm 默认的 tag 命名）
+
+git push origin XXX && git push origin --tags。
+

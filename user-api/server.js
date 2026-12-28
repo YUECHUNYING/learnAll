@@ -2,6 +2,14 @@ const express = require("express");
 const cors = require("cors");
 const app = express();
 require("dotenv").config();
+
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const JWT_SECRET = process.env.JWT_SECRET;
+if (!JWT_SECRET) {
+  throw new Error("请在.env中配置JWT——SECRET");
+}
+
 const prisma = require("./db");
 
 function cleanText(value, maxLength) {
@@ -36,6 +44,127 @@ app.use((error, req, res, next) => {
     });
   }
   next(error);
+});
+
+// 注册接口
+app.post("/api/auth/register", async (req, res) => {
+  const { name, email, password, phone, website, company } = req.body || {};
+  if (
+    typeof name !== "string" ||
+    typeof email !== "string" ||
+    typeof password !== "string"
+  ) {
+    return res.status(400).json({
+      message: "姓名、邮箱及密码必须是文本",
+    });
+  }
+
+  const trimedName = cleanText(name, 50);
+  const trimedEmail = cleanText(email, 120).toLocaleLowerCase();
+  if (!trimedName || !trimedEmail) {
+    return res.status(400).json({
+      message: "姓名和邮箱不能为空",
+    });
+  }
+
+  if (!isValidEmail(trimedEmail)) {
+    return res.status(400).json({
+      message: "邮箱格式不正确",
+    });
+  }
+
+  if (password.length < 8 || password.length > 72) {
+    return res.status(400).json({
+      message: "密码长度必须在8-72位之间",
+    });
+  }
+
+  const passwordHash = await bcrypt.hash(password, 10);
+  try {
+    const user = await prisma.users.create({
+      data: {
+        name: trimedName,
+        email: trimedEmail,
+        password_hash: passwordHash,
+        phone: cleanText(phone, 30),
+        website: cleanText(website, 120),
+        company_name: cleanText(company?.name, 100) || "未填写公司",
+      },
+    });
+    return res.status(201).json({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      phone: user.phone,
+      website: user.website,
+      company: {
+        name: user.company_name,
+      },
+      created_at: user.created_at,
+    });
+  } catch (error) {
+    if (error.code === "P2002") {
+      return res.status(409).json({
+        message: "邮箱已存在",
+      });
+    }
+    console.log("注册失败", error);
+    return res.status(500).json({
+      message: "注册失败，请稍后重试",
+    });
+  }
+});
+
+// 登录接口
+app.post("/api/auth/login", async (req, res) => {
+  const { email, password } = req.body || {};
+  if (typeof email !== "string" || typeof password !== "string") {
+    return res.status(400).json({
+      message: "邮箱和密码必须是文本",
+    });
+  }
+  const normalizedEmail = cleanText(email, 120).toLowerCase();
+  try {
+    const user = await prisma.users.findUnique({
+      where: {
+        email: normalizedEmail,
+      },
+    });
+    if (!user || !user.password_hash) {
+      return res.status(401).json({
+        message: "邮箱或密码错误",
+      });
+    }
+
+    const isPasswordValid = await bcrypt.compare(password, user.password_hash);
+    if (!isPasswordValid) {
+      return res.status(401).json({
+        message: "邮箱或密码错误",
+      });
+    }
+    const token = jwt.sign({ userId: user.id }, JWT_SECRET, {
+      expiresIn: "7d",
+    });
+    return res.json({
+      token,
+      user: {
+        id: user.id,
+        name: user.name,
+        email: user.email,
+        phone: user.phone,
+        website: user.website,
+        company: {
+          name: user.company_name,
+        },
+        created_at: user.created_at,
+      },
+    });
+  } catch (error) {
+    console.log("登录失败", error);
+    return res.status(500).json({
+      message: "登录失败，请稍后重试",
+    });
+  }
 });
 
 // 获取用户数据列表
@@ -249,11 +378,11 @@ app.post("/api/users", async (req, res) => {
       created_at: user.created_at,
     });
   } catch (error) {
-  if (error.code === "P2002") {
-    return res.status(409).json({
-      message: "邮箱已存在",
-    });
-  }
+    if (error.code === "P2002") {
+      return res.status(409).json({
+        message: "邮箱已存在",
+      });
+    }
     return res.status(500).json({
       message: "新增用户失败，请稍后重试",
     });
