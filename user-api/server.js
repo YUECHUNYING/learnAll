@@ -680,6 +680,19 @@ app.post("/api/ai/chat", authenticateToken, async (req, res) => {
     }
 
     const reply = data.choices?.[0]?.message?.content || "";
+    //把本轮问答写入数据库，绑定当前登录用户
+    try{
+      await prisma.chat_messages.create({
+        data: {
+          user_id: req.user.id,
+          question: cleanMessage,
+          answer: reply
+        }
+      });
+    }catch(saveError){
+      console.error("保存聊天记录失败:", saveError);
+    }
+
     return res.json({
       reply,
     });
