@@ -10,14 +10,14 @@ export default function AiChatPanel() {
     const controller = new AbortController();
     async function loadHistory() {
       try {
-        const response = await apiFetch("/ai/chat/history", {
+        const response = await apiFetch("/ai/history", {
           signal: controller.signal,
         });
         const data = await response.json();
         if (!response.ok) {
           throw new Error(data.message || "获取历史记录失败");
         }
-        setHistory(data.messages || []);
+        setHistory(Array.isArray(data) ? data : []);
 
       }catch (err) {
         if (err.name !== "AbortError") {
