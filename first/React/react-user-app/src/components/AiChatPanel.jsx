@@ -1,10 +1,38 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { apiFetch } from "../lib/api";
 export default function AiChatPanel() {
   const [question, setQuestion] = useState("");
   const [loading, setLoading] = useState(false);
   const [history, setHistory] = useState([]);
   const [error, setError] = useState(null);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    async function loadHistory() {
+      try {
+        const response = await apiFetch("/ai/chat/history", {
+          signal: controller.signal,
+        });
+        const data = await response.json();
+        if (!response.ok) {
+          throw new Error(data.message || "获取历史记录失败");
+        }
+        setHistory(data.messages || []);
+
+      }catch (err) {
+        if (err.name !== "AbortError") {
+          setError(err.message || "获取历史记录失败");
+        }
+        console.error("获取历史记录失败:", err);
+      }
+    }
+    loadHistory();
+    return () => {
+      controller.abort();
+    }
+  }, []);
+
+
   async function handleSubmit(event) {
     event.preventDefault();
     const text = question.trim();
