@@ -23,9 +23,14 @@ export async function apiFetch(path, options = {}) {
     if(!headers["Content-Type"] && options.body){
         headers["Content-Type"] = "application/json"
     }
-    return fetch(`${API_BASE_URL}${path}`,{
+    const response = await fetch(`${API_BASE_URL}${path}`,{
         ...options,
         headers,
     })
-    
+
+    if(response.status === 401 && !path.startsWith("/auth/")){
+        clearAuth()
+        window.dispatchEvent(new Event("auth:logout"))
+    }
+    return response;
 }

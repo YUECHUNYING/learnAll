@@ -1,4 +1,4 @@
-import { useState, lazy, Suspense } from "react";
+import { useState, lazy, Suspense,useEffect } from "react";
 import "./App.css";
 import { Routes, Route, Link } from "react-router";
 
@@ -45,6 +45,15 @@ export default function App() {
     clearAuth()
     setCurrentUser(null)
   }
+  useEffect(()=>{
+    function handleLogoutEvent(){
+      setCurrentUser(null)
+    }
+    window.addEventListener("auth:logout",handleLogoutEvent)
+    return ()=>{
+      window.removeEventListener("auth:logout",handleLogoutEvent)
+    }
+  },[])
 
 
   const {
