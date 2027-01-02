@@ -12,6 +12,10 @@ if (!JWT_SECRET) {
 
 const prisma = require("./db");
 
+const LLM_API_URL = process.env.LLM_API_URL;
+const LLM_API_KEY = process.env.LLM_API_KEY;
+const LLM_MODEL = process.env.LLM_MODEL;
+
 function cleanText(value, maxLength) {
   return typeof value === "string" ? value.trim().slice(0, maxLength) : "";
 }
@@ -209,7 +213,7 @@ function authenticateToken(req, res, next) {
 // });
 
 // 获取用户数据 改为数据库查询
-app.get("/api/users",authenticateToken, async (req, res) => {
+app.get("/api/users", authenticateToken, async (req, res) => {
   try {
     const users = await prisma.users.findMany({
       orderBy: {
@@ -255,7 +259,7 @@ app.get("/api/users",authenticateToken, async (req, res) => {
 // });
 
 // 获取用户详情改为拉取数据库查询
-app.get("/api/users/:id",authenticateToken, async (req, res) => {
+app.get("/api/users/:id", authenticateToken, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
@@ -371,7 +375,7 @@ app.get("/api/users/:id",authenticateToken, async (req, res) => {
 // });
 
 // 新增用户改为连接数据库
-app.post("/api/users", authenticateToken,async (req, res) => {
+app.post("/api/users", authenticateToken, async (req, res) => {
   const { name, email, phone, website, company } = req.body || {};
   if (typeof name !== "string" || typeof email !== "string") {
     return res.status(400).json({
@@ -444,7 +448,7 @@ app.post("/api/users", authenticateToken,async (req, res) => {
 // });
 
 // 删除接口 迁移到数据库
-app.delete("/api/users/:id",authenticateToken, async (req, res) => {
+app.delete("/api/users/:id", authenticateToken, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
@@ -537,7 +541,7 @@ app.delete("/api/users/:id",authenticateToken, async (req, res) => {
 // });
 
 // 修改接口 使用数据库
-app.patch("/api/users/:id",authenticateToken, async (req, res) => {
+app.patch("/api/users/:id", authenticateToken, async (req, res) => {
   const id = Number(req.params.id);
   if (!Number.isInteger(id) || id < 1) {
     return res.status(400).json({
@@ -618,6 +622,77 @@ app.patch("/api/users/:id",authenticateToken, async (req, res) => {
     }
     return res.status(500).json({
       message: "修改用户失败，请稍后重试",
+    });
+  }
+});
+
+//聊天接口
+app.post("/api/ai/chat", authenticateToken, async (req, res) => {
+  const { message } = req.body || {};
+  if (typeof message !== "string") {
+    return res.status(400).json({
+      message: "消息必须是文本",
+    });
+  }
+  const cleanMessage = message.trim().slice(0, 1000);
+  if (!cleanMessage) {
+    return res.status(400).json({
+      message: "提问内容不能为空",
+    });
+  }
+
+  if (!LLM_API_URL || !LLM_API_KEY || !LLM_MODEL) {
+    return res.status(500).json({
+      message: "AI服务未配置",
+    });
+  }
+
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), 30000); // 30秒超时
+  try {
+    const response = await fetch(LLM_API_URL, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${LLM_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: LLM_MODEL,
+        messages: [
+          {
+            role: "system",
+            content:
+              "你是碳排放数据与固定源监测助手，回答简洁准确；不确定时请说明。",
+          },
+          { role: "user", content: cleanMessage },
+        ],
+        temperature: 0.3,
+      }),
+      signal: controller.signal,
+    });
+    clearTimeout(timeoutId);
+    const data = await response.json();
+    if (!response.ok) {
+      console.error("AI服务请求失败:", response.status, data);
+      return res.status(502).json({
+        message: "AI服务暂不可用",
+      });
+    }
+
+    const reply = data.choices?.[0]?.message?.content || "";
+    return res.json({
+      reply,
+    });
+  } catch (error) {
+    clearTimeout(timeoutId);
+    if (error.name === "AbortError") {
+      return res.status(504).json({
+        message: "AI服务请求超时，请稍后重试",
+      });
+    }
+    console.error("AI服务请求失败:", error);
+    return res.status(502).json({
+      message: "AI服务请求失败，请稍后重试",
     });
   }
 });
