@@ -11,8 +11,12 @@ import AddUserForm from "./components/AddUserForm";
 import StatusMessage from "./components/StatusMessage";
 import EditUserForm from "./components/EditUserForm";
 
+import AiChatPanel from "./components/AiChatPanel";
+
 import LoginForm from "./components/LoginForm";
 import {clearAuth, getToken } from "./lib/api";
+
+
 
 
 //详情页面进行路由懒加载 只有当进入详情路由时才下载
@@ -275,6 +279,9 @@ export default function App() {
                   {status.message}
                 </p> */}
                 <StatusMessage status={status} />
+                <AiChatPanel />
+
+
                 {editingUser && (
                   <EditUserForm key={editingUser.id} user={editingUser} saving={updatingId===editingUser.id} onSave={updateUser} onCancle={()=>setEditingUser(null)}></EditUserForm>
                 )}
