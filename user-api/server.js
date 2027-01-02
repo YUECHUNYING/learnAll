@@ -710,6 +710,34 @@ app.post("/api/ai/chat", authenticateToken, async (req, res) => {
   }
 });
 
+// 获取当前登录用户的对话历史
+app.get("/api/ai/history", authenticateToken, async (req, res) => {
+  try {
+    const messages = await prisma.chat_messages.findMany({
+      where: {
+        user_id: req.user.id, //保证只查自己的记录
+      },
+      orderBy: {
+        created_at: "desc",
+      },
+      take: 50, // 只取最近50条记录
+    });
+    return res.json(
+      messages.reverse().map((item) => ({
+        id: item.id,
+        question: item.question,
+        answer: item.answer,
+        created_at: item.created_at,
+      }))
+    );
+  } catch (error) {
+    console.error("获取对话历史失败:", error);
+    return res.status(500).json({
+      message: "获取对话历史失败，请稍后重试",
+    });
+  }
+});
+
 // app.listen(PORT, () => {
 //   console.log(`Server is running on http://localhost:${PORT}`);
 // });
