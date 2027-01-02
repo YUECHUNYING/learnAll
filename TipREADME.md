@@ -56,3 +56,10 @@ npm version patch -m "chore: bump version to %s"
 
 git push origin XXX && git push origin --tags。
 
+
+同步表结构的命令
+cd F:\Work2026\Main\learnAll\user-api
+npx prisma db push
+npx prisma generate
+
+
