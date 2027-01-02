@@ -249,47 +249,82 @@ export default function App() {
   // }
 
   return (
-    <main>
-      <nav>
-        <Link to="/">首页</Link>
-        <span>{currentUser?.name}</span>
-        <button type="button" onClick={handleLogout}>
-          退出登录
-        </button>
+    <main className="app">
+      <nav className="topbar">
+        <Link to="/" className="brand">
+          用户管理台
+        </Link>
+        <div className="nav-user">
+          <span className="user-chip">
+            <span className="avatar" aria-hidden="true">
+              {currentUser?.name?.charAt(0) || "?"}
+            </span>
+            {currentUser?.name}
+          </span>
+          <button type="button" className="btn-ghost" onClick={handleLogout}>
+            退出登录
+          </button>
+        </div>
       </nav>
 
-      <Suspense fallback="正在加载...">
+      <Suspense fallback={<p className="loading-text">正在加载...</p>}>
         <Routes>
           <Route
             path="/"
             element={
-              <>
-                <h1>用户信息查询</h1>
-                <button onClick={loadUsers} disabled={loading}>
-                  {loading ? "正在加载..." : "加载用户列表"}
-                </button>
-                <SearchForm
-                  userId={userId}
-                  onUserIdChange={setUserId}
-                  onSearch={() => SearchUser(userId)}
-                  loading={loading}
-                />
-                <AddUserForm creating={creating} onAddUser={addUser} />
-                {/* <p className={status.type} aria-live="polite">
-                  {status.message}
-                </p> */}
+              <div className="page">
+                <header className="page-header">
+                  <h1>用户信息查询</h1>
+                  <p className="page-subtitle">管理用户列表，或向碳排放 AI 助手提问</p>
+                </header>
+
+                <section className="panel manage-panel">
+                  <div className="panel-head">
+                    <h2>用户管理</h2>
+                    <button
+                      type="button"
+                      className="btn-primary"
+                      onClick={loadUsers}
+                      disabled={loading}
+                    >
+                      {loading ? "正在加载..." : "加载用户列表"}
+                    </button>
+                  </div>
+                  <div className="manage-grid">
+                    <SearchForm
+                      userId={userId}
+                      onUserIdChange={setUserId}
+                      onSearch={() => SearchUser(userId)}
+                      loading={loading}
+                    />
+                    <AddUserForm creating={creating} onAddUser={addUser} />
+                  </div>
+                </section>
+
                 <StatusMessage status={status} />
+
                 <AiChatPanel />
 
-
                 {editingUser && (
-                  <EditUserForm key={editingUser.id} user={editingUser} saving={updatingId===editingUser.id} onSave={updateUser} onCancle={()=>setEditingUser(null)}></EditUserForm>
+                  <EditUserForm
+                    key={editingUser.id}
+                    user={editingUser}
+                    saving={updatingId === editingUser.id}
+                    onSave={updateUser}
+                    onCancle={() => setEditingUser(null)}
+                  ></EditUserForm>
                 )}
 
+                <div className="section-title-row">
+                  <h2>用户列表</h2>
+                  {users.length > 0 && (
+                    <span className="section-count">共 {users.length} 位用户</span>
+                  )}
+                </div>
 
                 <div className="user-list">
                   {users.length === 0 ? (
-                    <p>暂无用户数据</p>
+                    <p className="empty-state">暂无用户数据，点击“加载用户列表”获取数据</p>
                   ) : (
                     users.map((user) => (
                       <UserCard
@@ -297,12 +332,12 @@ export default function App() {
                         user={user}
                         deleting={deleteId === user.id}
                         onDelete={deleteUser}
-                        onEdit={()=>setEditingUser(user)}
+                        onEdit={() => setEditingUser(user)}
                       />
                     ))
                   )}
                 </div>
-              </>
+              </div>
             }
           />
           {/* <Route path="/users/:userId" element={<UserDetail users={users} loading={loading} />} /> */}

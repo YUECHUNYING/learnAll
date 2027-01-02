@@ -1,9 +1,10 @@
 import { useState } from "react";
+
 export default function AddUserForm({ creating, onAddUser }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+
   async function handleSubmit(event) {
-    console.log(111,"新增")
     event.preventDefault();
     const trimedName = name.trim();
     const trimedEmail = email.trim();
@@ -11,13 +12,9 @@ export default function AddUserForm({ creating, onAddUser }) {
       return;
     }
 
-    // onAddUser({
-    //   name: trimedName,
-    //   email: trimedEmail,
-    // });
     const user = await onAddUser({
-      name: name.trim(),
-      email: email.trim(),
+      name: trimedName,
+      email: trimedEmail,
     });
     if (user) {
       setName("");
@@ -25,20 +22,10 @@ export default function AddUserForm({ creating, onAddUser }) {
     }
   }
 
-  //   async function handleAdd() {
-  //     const success = await onAddUser({
-  //       name: name.trim(),
-  //       email: email.trim(),
-  //     });
-  //     if (success) {
-  //       setName("");
-  //       setEmail("");
-  //     }
-  //   }
-
   return (
-    <section>
-      <form onSubmit={handleSubmit}>
+    <section className="sub-panel add-user-form">
+      <h3>新增用户</h3>
+      <form className="inline-form" onSubmit={handleSubmit}>
         <input
           value={name}
           placeholder="姓名"
@@ -47,6 +34,7 @@ export default function AddUserForm({ creating, onAddUser }) {
         />
 
         <input
+          type="email"
           value={email}
           placeholder="邮箱"
           disabled={creating}
@@ -54,11 +42,11 @@ export default function AddUserForm({ creating, onAddUser }) {
         />
         <button
           type="submit"
+          className="btn-primary"
           disabled={creating || !name.trim() || !email.trim()}
         >
           {creating ? "正在新增..." : "新增用户"}
         </button>
-        {/*   onClick={handleAdd} */}
       </form>
     </section>
   );
