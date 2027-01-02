@@ -1,7 +1,9 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 // const API_URL = "https://jsonplaceholder.typicode.com/users";
 // const API_URL = "http://localhost:3000/api/users"; // 使用本地 API 服务器
-const API_URL = import.meta.env.VITE_API_URL;
+// const API_URL = import.meta.env.VITE_API_URL;
+import { apiFetch, getToken } from "../lib/api";
+
 
 export default function useUsers() {
   const [users, setUsers] = useState([]);
@@ -20,7 +22,7 @@ export default function useUsers() {
     setUsers([]);
 
     try {
-      const response = await fetch(url);
+      const response = await apiFetch(url);
       const data = await response.json();
 
       if (!response.ok) {
@@ -49,7 +51,7 @@ export default function useUsers() {
   }, []);
 
   const loadUsers = useCallback(async () => {
-    const data = await requestData(API_URL, "正在加载用户列表...");
+    const data = await requestData("/users", "正在加载用户列表...");
     if (data) {
       setStatus({
         message: `用户列表加载成功, 共 ${data.length} 条记录`,
@@ -69,7 +71,7 @@ export default function useUsers() {
         setStatus({ message: "请输入有效的用户ID", type: "error" });
         return;
       }
-      const user = await requestData(`${API_URL}/${userId}`, "正在搜索用户...");
+      const user = await requestData(`/users/${userId}`, "正在搜索用户...");
       if (user) {
         setStatus({ message: "用户搜索成功", type: "success" });
       }
@@ -85,7 +87,7 @@ export default function useUsers() {
     setStatus({ message: "正在新增用户...", type: "" });
 
     try {
-      const response = await fetch(API_URL, {
+      const response = await apiFetch("/users", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -127,7 +129,7 @@ export default function useUsers() {
     setDeleteId(id);
     setStatus({ message: "正在删除用户", type: "" });
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
+      const response = await apiFetch(`/users/${id}`, {
         method: "DELETE",
       });
       if (response.status == 204) {
@@ -169,7 +171,7 @@ export default function useUsers() {
     setUpdatingId(id);
     setStatus({ message: "正在修改用户资料", type: "" });
     try {
-      const response = await fetch(`${API_URL}/${id}`, {
+      const response = await apiFetch(`/users/${id}`, {
         method: "PATCH",
         headers: {
           "Content-Type": "application/json",
@@ -208,6 +210,7 @@ export default function useUsers() {
   }, []);
 
   useEffect(() => {
+    if(!getToken()) return; // 如果没有 token，则不加载用户列表
     // 加载函数会请求外部 API；这里允许其启动异步加载流程。
     // eslint-disable-next-line react-hooks/set-state-in-effect
     loadUsers();

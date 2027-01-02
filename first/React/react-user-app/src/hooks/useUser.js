@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
+import {apiFetch} from "../lib/api";
 
 // const API_URL = "https://jsonplaceholder.typicode.com/users";
 // const API_URL = "http://localhost:3000/api/users"; // 使用本地 API 服务器
-const  API_URL = import.meta.env.VITE_API_URL
+// const API_URL = import.meta.env.VITE_API_URL
 
 export default function useUser(userId) {
   const [user, setUser] = useState(null);
@@ -26,7 +27,7 @@ export default function useUser(userId) {
       setUser(null);
 
       try {
-        const response = await fetch(`${API_URL}/${id}`, {
+        const response = await apiFetch(`/users/${id}`, {
           signal: controller.signal
         });
 

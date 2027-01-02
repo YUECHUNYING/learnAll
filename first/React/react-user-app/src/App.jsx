@@ -11,6 +11,10 @@ import AddUserForm from "./components/AddUserForm";
 import StatusMessage from "./components/StatusMessage";
 import EditUserForm from "./components/EditUserForm";
 
+import LoginForm from "./components/LoginForm";
+import {clearAuth, getToken } from "./lib/api";
+
+
 //详情页面进行路由懒加载 只有当进入详情路由时才下载
 const UserDetail = lazy(() => import("./components/UserDetail"));
 
@@ -24,6 +28,25 @@ export default function App() {
   // const lastRequestIdRef = useRef(0); // 用于追踪最后一次请求的 ID
 
   const [userId, setUserId] = useState("");
+  const [currentUser, setCurrentUser] = useState(()=>{
+    if(!getToken()) return null;
+    try{
+      return JSON.parse(localStorage.getItem("user") || "null")
+    }catch{
+      return null;
+    }
+  });
+
+  function handleLogin(user){
+    setCurrentUser(user)
+    loadUsers()
+  }
+  function handleLogout(){
+    clearAuth()
+    setCurrentUser(null)
+  }
+
+
   const {
     users,
     loading,
@@ -38,6 +61,9 @@ export default function App() {
     addUser,
   } = useUsers();
   const [editingUser,setEditingUser] = useState(null)
+    if(!currentUser){
+    return <LoginForm onLogin={handleLogin} />
+  }
 
   // async function requestData(url, loadingMessage) {
   //   setLoading(true);
@@ -213,6 +239,10 @@ export default function App() {
     <main>
       <nav>
         <Link to="/">首页</Link>
+        <span>{currentUser?.name}</span>
+        <button type="button" onClick={handleLogout}>
+          退出登录
+        </button>
       </nav>
 
       <Suspense fallback="正在加载...">
