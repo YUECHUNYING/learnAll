@@ -27,6 +27,8 @@ export default function AiChatPanel() {
       setQuestion("");
     } catch (err) {
         setError(err.message || "请求失败");
+    } finally {
+      setLoading(false);
     }
   }
 
